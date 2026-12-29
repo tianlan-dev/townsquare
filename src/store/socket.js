@@ -32,7 +32,7 @@ class LiveSession {
     this._isJoinValidated = false;
     this._lastStateRequestAt = 0;
     this._handledDeliveryIds = new Set();
-    this._pendingBatch = null;
+    this._pendingBatches = [];
     this._snapshotTimer = null;
     this._hostHeartbeatTimer = null;
     this._passwordTimer = null;
@@ -169,18 +169,28 @@ class LiveSession {
     });
   }
 
-  _trackDeliveryBatch(targetIds = [], label = "") {
+  _trackDeliveryBatch(targetIds = [], label = "", kind = "") {
     if (this._isSpectator) return;
     const hostId = this._store.state.session.playerId;
     const uniqueTargets = [
       ...new Set(targetIds.filter((id) => id && id !== hostId)),
     ];
     if (!uniqueTargets.length) return;
-    this._pendingBatch = {
-      targets: new Set(uniqueTargets),
-      total: uniqueTargets.length,
-      label: label || "信息",
-    };
+    const batchLabel = label || "信息";
+    const existing = this._pendingBatches.find(
+      (batch) => batch.kind === kind && batch.label === batchLabel,
+    );
+    if (existing) {
+      uniqueTargets.forEach((id) => existing.targets.add(id));
+      existing.total = existing.targets.size;
+    } else {
+      this._pendingBatches.push({
+        targets: new Set(uniqueTargets),
+        total: uniqueTargets.length,
+        label: batchLabel,
+        kind,
+      });
+    }
     this._store.commit("session/setDeliveryNoticeHidden", false);
   }
 
@@ -188,21 +198,32 @@ class LiveSession {
     if (this._isSpectator) return;
     const normalizedPending = Array.isArray(pending) ? pending : [];
     this._store.commit("session/setPendingDeliveries", normalizedPending);
-    if (!this._pendingBatch) return;
-    const pendingIds = new Set(normalizedPending.map((item) => item.playerId));
-    const hasUnacked = Array.from(this._pendingBatch.targets).some((id) =>
-      pendingIds.has(id),
-    );
-    if (!hasUnacked) {
-      const { label, total } = this._pendingBatch;
-      this._pendingBatch = null;
+    if (!this._pendingBatches.length) return;
+    const pendingKindsByPlayer = new Map();
+    normalizedPending.forEach((item) => {
+      if (!item || !item.playerId) return;
+      pendingKindsByPlayer.set(item.playerId, new Set(item.kinds || []));
+    });
+    const remaining = [];
+    const completed = [];
+    this._pendingBatches.forEach((batch) => {
+      const hasUnacked = Array.from(batch.targets).some((id) => {
+        const kinds = pendingKindsByPlayer.get(id);
+        if (!kinds) return false;
+        return !batch.kind || kinds.has(batch.kind);
+      });
+      if (hasUnacked) remaining.push(batch);
+      else completed.push(batch);
+    });
+    this._pendingBatches = remaining;
+    completed.forEach(({ label, total }) => {
       const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       this._store.commit("addNotification", {
         id,
         text: `${label}已全部送达（${total}/${total}）`,
       });
       setTimeout(() => this._store.commit("removeNotification", id), 3000);
-    }
+    });
   }
 
   _handleDeliver({ deliveryId, command, params, clearInfoVersion } = {}) {
@@ -807,7 +828,7 @@ class LiveSession {
       this._isJoinValidated = false;
       this._lastStateRequestAt = 0;
       this._handledDeliveryIds.clear();
-      this._pendingBatch = null;
+      this._pendingBatches = [];
     }
     if (this._store.state.session.isClosingRoom) {
       this._store.commit("session/setClosingRoom", false);
@@ -2362,7 +2383,7 @@ class LiveSession {
     });
     const targetIds = Object.keys(message);
     if (targetIds.length) {
-      this._trackDeliveryBatch(targetIds, "角色");
+      this._trackDeliveryBatch(targetIds, "角色", "role");
       this._send("direct", message);
     }
   }
@@ -2372,7 +2393,7 @@ class LiveSession {
     const player = this._store.state.players.players[index];
     if (!player || !player.id || !player.role || !player.role.id) return;
     const clearInfoVersion = this._store.state.session.clearInfoVersion;
-    this._trackDeliveryBatch([player.id], "角色");
+    this._trackDeliveryBatch([player.id], "角色", "role");
     this._sendReliableDirect(
       player.id,
       "player",
@@ -2408,7 +2429,7 @@ class LiveSession {
     });
     const targetIds = Object.keys(message);
     if (targetIds.length) {
-      this._trackDeliveryBatch(targetIds, "角色类型");
+      this._trackDeliveryBatch(targetIds, "角色类型", "type");
       this._send("direct", message);
     }
   }
@@ -2425,7 +2446,7 @@ class LiveSession {
     if (!source || !source.role || !source.role.team) return;
     if (!target || !target.id || target.id === "host") return;
 
-    this._trackDeliveryBatch([target.id], "阵营信息");
+    this._trackDeliveryBatch([target.id], "阵营信息", "type");
     this._sendReliableDirect(
       target.id,
       "player",
@@ -2492,7 +2513,7 @@ class LiveSession {
     }
     if (!deliveries.length) return;
 
-    this._trackDeliveryBatch(Array.from(targetIds), "阵营信息");
+    this._trackDeliveryBatch(Array.from(targetIds), "阵营信息", "evilInfo");
     deliveries.forEach(({ recipientId, index, value }) => {
       this._sendReliableDirect(
         recipientId,
@@ -2530,7 +2551,7 @@ class LiveSession {
         this._sendDirect(playerId, "bluff", this._store.state.players.bluffs);
         return;
       }
-      if (trackBatch) this._trackDeliveryBatch([playerId], "伪装身份");
+      if (trackBatch) this._trackDeliveryBatch([playerId], "伪装身份", "bluff");
       this._sendReliableDirect(
         playerId,
         "bluff",
@@ -2543,7 +2564,7 @@ class LiveSession {
       const targetPlayer = this._store.state.players.players[seatNum - 1];
       playerId = targetPlayer && targetPlayer.id;
       if (!playerId) return;
-      if (trackBatch) this._trackDeliveryBatch([playerId], "伪装身份");
+      if (trackBatch) this._trackDeliveryBatch([playerId], "伪装身份", "bluff");
       this._sendReliableDirect(
         playerId,
         "bluff",
@@ -2595,7 +2616,7 @@ class LiveSession {
     });
     const targetIds = Object.keys(message);
     if (targetIds.length) {
-      if (trackBatch) this._trackDeliveryBatch(targetIds, "伪装身份");
+      if (trackBatch) this._trackDeliveryBatch(targetIds, "伪装身份", "bluff");
       this._send("direct", message);
     }
   }
@@ -2658,7 +2679,7 @@ class LiveSession {
           if (this._store.state.session.isReview) {
             this._sendDirect(playerId, "grimoire", message);
           } else {
-            this._trackDeliveryBatch([playerId], "魔典");
+            this._trackDeliveryBatch([playerId], "魔典", "grimoire");
             this._sendReliableDirect(playerId, "grimoire", message, "grimoire");
           }
         }
@@ -2666,7 +2687,7 @@ class LiveSession {
           const targetPlayer = this._store.state.players.players[seatNum - 1];
           playerId = targetPlayer && targetPlayer.id;
           if (playerId) {
-            this._trackDeliveryBatch([playerId], "魔典");
+            this._trackDeliveryBatch([playerId], "魔典", "grimoire");
             this._sendReliableDirect(playerId, "grimoire", message, "grimoire");
           }
         }
@@ -2694,7 +2715,7 @@ class LiveSession {
       });
       const targetIds = Object.keys(message);
       if (targetIds.length) {
-        this._trackDeliveryBatch(targetIds, "魔典");
+        this._trackDeliveryBatch(targetIds, "魔典", "grimoire");
         this._send("direct", message);
       }
     }
@@ -2766,6 +2787,7 @@ class LiveSession {
 
   clearDistributedPlayerInfo() {
     if (this._isSpectator) return;
+    this._pendingBatches = [];
     const clearInfoVersion = this._store.state.session.clearInfoVersion;
     const playerIds = new Set(Object.keys(this._players));
     this._store.state.players.players.forEach(({ id }) => {
