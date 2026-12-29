@@ -285,6 +285,10 @@ const LOBBY_MAX_PAYLOAD_BYTES = envPositiveInteger(
 const INVALID_MESSAGE_LIMIT = envPositiveInteger("INVALID_MESSAGE_LIMIT", 5);
 const RATE_LIMIT_STRIKE_LIMIT = 3;
 const MAX_SEAT_INDEX = 30;
+const MAX_HOST_SNAPSHOT_BYTES = envPositiveInteger(
+  "MAX_HOST_SNAPSHOT_BYTES",
+  384 * 1024,
+);
 const MAX_PENDING_DELIVERIES_PER_PLAYER = 50;
 const VALID_DELIVERY_KINDS = new Set([
   "role",
@@ -358,6 +362,14 @@ const RATE_LIMIT_JOIN_PASSWORD_FAILS = envPositiveInteger(
 const RATE_LIMIT_JOIN_PASSWORD_WINDOW_MS = envPositiveInteger(
   "RATE_LIMIT_JOIN_PASSWORD_WINDOW_MS",
   5 * MINUTE_MS,
+);
+const RATE_LIMIT_TAKEOVER_FAILS = envPositiveInteger(
+  "RATE_LIMIT_TAKEOVER_FAILS",
+  5,
+);
+const RATE_LIMIT_TAKEOVER_WINDOW_MS = envPositiveInteger(
+  "RATE_LIMIT_TAKEOVER_WINDOW_MS",
+  10 * MINUTE_MS,
 );
 const RATE_LIMIT_REFRESH_ROOMS_LIVE_PER_SOCKET_PER_MINUTE = envPositiveInteger(
   "RATE_LIMIT_REFRESH_ROOMS_LIVE_PER_SOCKET_PER_MINUTE",
@@ -648,6 +660,24 @@ function randomPlayerSecret() {
   return crypto.randomBytes(32).toString("base64url");
 }
 
+const TAKEOVER_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+function randomTakeoverCode() {
+  let code = "";
+  for (let i = 0; i < 8; i++) {
+    code +=
+      TAKEOVER_CODE_ALPHABET[crypto.randomInt(0, TAKEOVER_CODE_ALPHABET.length)];
+  }
+  return code;
+}
+
+function normalizeTakeoverCode(value) {
+  return String(value || "")
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .slice(0, 16);
+}
+
 function timingSafeEqualString(expected, actual) {
   const expectedValue = String(expected || "");
   const actualValue = String(actual || "");
@@ -757,6 +787,8 @@ function createRoomRecord(roomCode, storyteller, params = {}) {
     hostAvatar: "",
     hasPassword: !!safePassword(params.password),
     password: safePassword(params.password),
+    hostTakeoverCode: randomTakeoverCode(),
+    grimoireSnapshot: null,
     host: null,
     clients: new Map(),
     members: new Map([[storyteller.playerId, storyteller.name || "说书人"]]),
@@ -1982,6 +2014,25 @@ function handleSessionMessage(socket, raw) {
     case "aliveCheck":
       send(socket, "aliveAck", params);
       break;
+    case "hostSnapshot":
+      if (
+        room &&
+        socket.isHost &&
+        params &&
+        typeof params === "object" &&
+        !Array.isArray(params)
+      ) {
+        try {
+          if (
+            Buffer.byteLength(JSON.stringify(params)) <= MAX_HOST_SNAPSHOT_BYTES
+          ) {
+            room.grimoireSnapshot = params;
+          }
+        } catch (e) {
+          // Ignore non-serializable snapshots.
+        }
+      }
+      break;
     case "uploadFile":
       if (isSocketRoomMember(socket)) handleUpload(socket, params);
       break;
@@ -2068,6 +2119,7 @@ function handleSessionAuth(socket, params = {}) {
   send(socket, "sessionAuthResult", {
     ok: true,
     role: wantsHost ? "storyteller" : "player",
+    ...(wantsHost ? { hostTakeoverCode: room.hostTakeoverCode } : {}),
   });
   if (wantsHost) {
     sendHostOnlinePlayers(room);
@@ -2242,6 +2294,7 @@ function handleCreateRoom(socket, params = {}) {
     ok: true,
     roomCode: room.channel,
     playerId: player.playerId,
+    hostTakeoverCode: room.hostTakeoverCode,
   });
 }
 
@@ -2368,6 +2421,120 @@ function handleValidateSession(socket, params = {}) {
     roomCode: room ? room.channel : "",
     role,
     hasPassword: room ? !!room.hasPassword : false,
+    ...(ok && role === "storyteller"
+      ? { hostTakeoverCode: room.hostTakeoverCode }
+      : {}),
+  });
+}
+
+function handleTakeoverHost(socket, params = {}) {
+  const requestId = params.requestId;
+  const player = authenticatePlayer(
+    params.playerId,
+    params.playerSecret,
+    params.profile || {},
+  );
+  if (!player) {
+    sendLobbyResult(socket, "takeoverHostResult", requestId, {
+      ok: false,
+      reason: "账户不存在",
+    });
+    return;
+  }
+  const roomCode = safeRoomCode(params.roomCode);
+  const room = roomCode ? rooms.get(roomCode) : null;
+  if (!room || isRoomExpired(room)) {
+    sendLobbyResult(socket, "takeoverHostResult", requestId, {
+      ok: false,
+      reason: "missing",
+    });
+    return;
+  }
+  const takeoverFailureRule = rateLimitRule(
+    "takeoverFailure",
+    `${socket.clientIp}:${room.channel}`,
+    RATE_LIMIT_TAKEOVER_FAILS,
+    RATE_LIMIT_TAKEOVER_WINDOW_MS,
+  );
+  const takeoverRate = checkRateLimit(takeoverFailureRule);
+  if (!takeoverRate.ok) {
+    sendLobbyRateLimited(socket, "takeoverHost", requestId, takeoverRate);
+    return;
+  }
+  const providedCode = normalizeTakeoverCode(params.takeoverCode);
+  if (!timingSafeEqualString(room.hostTakeoverCode, providedCode)) {
+    consumeRateLimits([takeoverFailureRule]);
+    sendLobbyResult(socket, "takeoverHostResult", requestId, {
+      ok: false,
+      reason: "takeoverCode",
+    });
+    return;
+  }
+
+  if (player.currentRoomId && player.currentRoomId !== room.channel) {
+    removePlayerFromCurrentRoom(player, "玩家已切换房间。");
+  }
+
+  const previousStorytellerId = room.storytellerId;
+  if (previousStorytellerId && previousStorytellerId !== player.playerId) {
+    const oldHostSocket = room.host;
+    if (oldHostSocket && oldHostSocket.readyState === WebSocket.OPEN) {
+      send(oldHostSocket, "roomClosed", {
+        reason: "说书人身份已在其他设备接管。",
+      });
+      setTimeout(() => {
+        if (oldHostSocket.readyState === WebSocket.OPEN) {
+          oldHostSocket.close(1000, "Host taken over");
+        }
+      }, 50);
+    }
+    const oldStoryteller = players.get(previousStorytellerId);
+    if (oldStoryteller) {
+      if (oldStoryteller.currentRoomId === room.channel) {
+        oldStoryteller.currentRoomId = "";
+        oldStoryteller.roomRole = "none";
+        oldStoryteller.seat = null;
+      }
+      if (oldStoryteller.createdRoomId === room.channel) {
+        oldStoryteller.createdRoomId = "";
+      }
+    }
+    room.members.delete(previousStorytellerId);
+    room.announcedMembers.delete(previousStorytellerId);
+  }
+
+  const existingClientSocket = room.clients.get(player.playerId);
+  if (existingClientSocket) {
+    room.clients.delete(player.playerId);
+    if (existingClientSocket.readyState === WebSocket.OPEN) {
+      existingClientSocket.close(1000, "Promoted to host");
+    }
+  }
+  if (room.pendingDeliveries) room.pendingDeliveries.delete(player.playerId);
+
+  room.storytellerId = player.playerId;
+  room.hostPlayerId = player.playerId;
+  room.host = null;
+  room.hostName = player.name || "说书人";
+  room.hostTakeoverCode = randomTakeoverCode();
+  room.lastHostHeartbeat = now();
+  player.currentRoomId = room.channel;
+  player.roomRole = "storyteller";
+  player.createdRoomId = room.channel;
+  player.seat = null;
+  room.members.set(player.playerId, player.name || "说书人");
+
+  logPlayerAccess(socket, "takeover-host", player, params.profile || {});
+  logRoomAccess("takeover", room, player.playerId);
+  broadcastLobby("setRoomDetails", activeRoomDetails());
+
+  sendLobbyResult(socket, "takeoverHostResult", requestId, {
+    ok: true,
+    roomCode: room.channel,
+    playerId: player.playerId,
+    hostTakeoverCode: room.hostTakeoverCode,
+    roomPassword: room.password || "",
+    snapshot: room.grimoireSnapshot || null,
   });
 }
 
@@ -2448,6 +2615,7 @@ function attachLobby(socket) {
     if (command === "identifyPlayer") handleIdentifyPlayer(socket, params);
     if (command === "createRoom") handleCreateRoom(socket, params);
     if (command === "joinRoom") handleJoinRoom(socket, params);
+    if (command === "takeoverHost") handleTakeoverHost(socket, params);
     if (command === "validateSession") handleValidateSession(socket, params);
     if (command === "playerHeartbeat") handlePlayerHeartbeat(socket, params);
   });

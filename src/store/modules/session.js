@@ -346,6 +346,7 @@ const state = () => ({
   defaultAvatarRequest: null,
   avatarCleanupRequest: 0,
   roomPassword: "",
+  hostTakeoverCode: "",
   pendingJoinPassword: "",
   savedRoomPasswords: {},
   claimedSeat: -1,
@@ -877,6 +878,7 @@ const mutations = {
     state.playerName = name;
   },
   setRoomPassword: set("roomPassword"),
+  setHostTakeoverCode: set("hostTakeoverCode"),
   setPendingJoinPassword: set("pendingJoinPassword"),
   setSavedRoomPasswords: set("savedRoomPasswords"),
   setSavedRoomPassword(state, { sessionId, password }) {

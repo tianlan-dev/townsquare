@@ -72,6 +72,7 @@
             <li @click="clearCache">清除缓存</li>
             <li @click="hostSession">创建房间</li>
             <li @click="joinSession">加入房间</li>
+            <li @click="takeoverHostSession">接管说书人</li>
             <li @click="openRules">游戏规则</li>
             <li @click="openAbout">关于我们</li>
           </div>
@@ -190,6 +191,12 @@
                 @click="showRoomPassword"
               >
                 查看房间密码
+              </li>
+              <li
+                v-if="session.sessionId && !session.isSpectator"
+                @click="showHostTakeoverCode"
+              >
+                说书人接管码
               </li>
               <li
                 @click="addPlayer"
@@ -787,6 +794,10 @@ export default {
         this.$store.commit("session/setClearInfoVersion", 0);
         this.$store.commit("session/setSpectator", false);
         this.$store.commit("session/setRoomPassword", roomPassword);
+        this.$store.commit(
+          "session/setHostTakeoverCode",
+          result.hostTakeoverCode || "",
+        );
         this.$store.commit("setPhaseIndex", 0);
         this.$store.commit("session/setSessionId", sessionId);
         this.$store.commit("players/clear");
@@ -887,6 +898,119 @@ export default {
       }).catch(() => {
         return null;
       });
+    },
+    async showHostTakeoverCode() {
+      const code = this.session.hostTakeoverCode || "";
+      if (!code) {
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: ["暂未获取到说书人接管码，请稍后重试。"],
+          },
+        }).catch(() => null);
+        return;
+      }
+      const copied = await this.copyTextToClipboard(code);
+      await this.showInputModal({
+        inputType: "alert",
+        inputModal: "text",
+        inputData: {
+          name: [
+            `房间号：${this.session.sessionId}，说书人接管码：${code}${
+              copied ? "（已复制接管码）" : ""
+            }。换设备时点菜单「接管说书人」即可恢复房间与魔典。`,
+          ],
+        },
+      }).catch(() => null);
+    },
+    async takeoverHostSession() {
+      if (!(await this.ensurePlayerProfile())) return;
+      if (this.session.sessionId) return;
+      if (this.session.rooms === null) {
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: ["网络连接不稳定，请稍等！"],
+          },
+        }).catch(() => null);
+        return;
+      }
+
+      const input = await this.showInputModal({
+        inputType: "takeoverHost",
+        inputModal: "input",
+        inputData: {
+          name: ["请输入要接管的房间号", "请输入说书人接管码"],
+          length: 2,
+          placeholder: ["", ""],
+        },
+      }).catch(() => null);
+      if (input === null) return;
+
+      const roomCode = Number(String(input[0] || "").split("#").pop());
+      const takeoverCode = String(input[1] || "").trim();
+      if (!Number.isInteger(roomCode) || roomCode < 1 || !takeoverCode) {
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: ["请输入有效的房间号和说书人接管码。"],
+          },
+        }).catch(() => null);
+        return;
+      }
+
+      const result = await this.$store.$liveLobby
+        .takeoverHost({
+          profile: {
+            name: this.session.playerName,
+            gender: this.session.playerGender,
+          },
+          roomCode: String(roomCode),
+          takeoverCode,
+        })
+        .catch((error) => ({ ok: false, reason: error.message }));
+
+      if (result.ok) {
+        this.$store.commit("session/setSpectator", false);
+        this.$store.commit("session/setRoomPassword", result.roomPassword || "");
+        this.$store.commit(
+          "session/setHostTakeoverCode",
+          result.hostTakeoverCode || "",
+        );
+        if (result.snapshot) {
+          await this.$store.dispatch("restoreHostSnapshot", result.snapshot);
+        }
+        this.$store.commit("session/setSessionId", result.roomCode);
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: [
+              `已接管房间 ${result.roomCode} 并恢复魔典！新的接管码已更新，可在「房间和玩家 → 说书人接管码」查看。`,
+            ],
+          },
+        }).catch(() => null);
+      } else {
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: [
+              this.requestErrorMessage(
+                result.reason,
+                result.reason === "takeoverCode"
+                  ? "说书人接管码错误！"
+                  : result.reason === "missing"
+                  ? "房间不存在或已过期。"
+                  : "接管失败，请稍后再试。",
+              ),
+            ],
+          },
+        }).catch(() => null);
+      }
     },
     distributeAsk() {
       if (this.isStoryPreparation) return;

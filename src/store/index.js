@@ -340,6 +340,7 @@ export default new Vuex.Store({
       commit("session/setIsJoinAllowed", null);
       commit("session/setPendingJoinPassword", "");
       commit("session/setRoomPassword", "");
+      commit("session/setHostTakeoverCode", "");
       commit("session/setClosingRoom", false);
       commit("session/setLeavingRoom", false);
       commit("session/setReconnecting", false);
@@ -379,6 +380,127 @@ export default new Vuex.Store({
       });
       if (clearPlayers) {
         commit("players/clear", true);
+      }
+    },
+    restoreHostSnapshot({ commit, state, getters }, snapshot) {
+      if (!snapshot || typeof snapshot !== "object") return;
+      if (snapshot.isUseOldOrder) {
+        commit("session/setUseOldOrder", snapshot.isUseOldOrder);
+      }
+      if (snapshot.isUseOldRole) {
+        commit("session/setUseOldRole", snapshot.isUseOldRole);
+      }
+      if (Array.isArray(snapshot.customRoles) && snapshot.customRoles.length) {
+        commit("setCustomRoles", snapshot.customRoles);
+      }
+      if (snapshot.edition && snapshot.edition.id) {
+        commit("setEdition", snapshot.edition);
+      }
+      if (Array.isArray(snapshot.states)) {
+        commit("setStates", snapshot.states);
+      }
+      if (snapshot.teamsNames && typeof snapshot.teamsNames === "object") {
+        commit("setTeamsNames", snapshot.teamsNames);
+      }
+      if (Array.isArray(snapshot.firstNight)) {
+        commit("setFirstNight", snapshot.firstNight);
+      }
+      if (Array.isArray(snapshot.otherNight)) {
+        commit("setOtherNight", snapshot.otherNight);
+      }
+      if (Array.isArray(snapshot.players)) {
+        const resolveRole = (roleId) =>
+          (roleId &&
+            (state.roles.get(roleId) || getters.rolesJSONbyId.get(roleId))) ||
+          {};
+        commit(
+          "players/set",
+          snapshot.players.map((player) => ({
+            ...player,
+            role: resolveRole(
+              typeof player.role === "string"
+                ? player.role
+                : player.role && player.role.id,
+            ),
+          })),
+        );
+      }
+      if (Array.isArray(snapshot.bluffs)) {
+        commit("players/setBluff");
+        snapshot.bluffs.forEach((roleId, index) => {
+          commit("players/setBluff", {
+            index,
+            role:
+              (roleId &&
+                (state.roles.get(roleId) ||
+                  getters.rolesJSONbyId.get(roleId))) ||
+              {},
+          });
+        });
+      }
+      if (Array.isArray(snapshot.fabled)) {
+        commit("players/setFabled", {
+          fabled: snapshot.fabled,
+          emptyFabled: !snapshot.fabled.length,
+        });
+      }
+      if (snapshot.phaseIndex !== undefined) {
+        commit("setPhaseIndex", snapshot.phaseIndex);
+      }
+      commit("session/setStorytelling", !!snapshot.isStorytelling);
+      commit("session/setIsReview", !!snapshot.isReview);
+      if (Array.isArray(snapshot.initialRoleIds)) {
+        commit("session/setInitialRoleIds", snapshot.initialRoleIds);
+      }
+      if (snapshot.clearInfoVersion !== undefined) {
+        commit("session/setClearInfoVersion", snapshot.clearInfoVersion);
+      }
+      if (snapshot.nominationMarks) {
+        commit("session/setNominationMarks", snapshot.nominationMarks);
+      }
+      if (Array.isArray(snapshot.voteHistory)) {
+        commit("session/setVoteHistory", {
+          voteHistory: snapshot.voteHistory,
+          voteSelected: snapshot.voteSelected || [],
+        });
+      }
+      if (snapshot.votingSpeed !== undefined) {
+        commit("session/setVotingSpeed", snapshot.votingSpeed);
+      }
+      if (snapshot.isVoteHistoryAllowed !== undefined) {
+        commit("session/setVoteHistoryAllowed", snapshot.isVoteHistoryAllowed);
+      }
+      if (snapshot.isSecretVote !== undefined) {
+        commit("session/setSecretVote", snapshot.isSecretVote);
+      }
+      if (snapshot.markedPlayer !== undefined) {
+        commit("session/setMarkedPlayer", {
+          val: snapshot.markedPlayer,
+          force: true,
+        });
+      }
+      if (snapshot.nomination) {
+        commit("session/nomination", {
+          nomination: snapshot.nomination,
+          votes: snapshot.votes,
+          votingSpeed: snapshot.votingSpeed,
+          lockedVote: snapshot.lockedVote,
+          isVoteInProgress: snapshot.isVoteInProgress,
+          day: snapshot.nominationDay,
+        });
+      }
+      if (snapshot.bootlegger !== undefined) {
+        commit("session/setBootlegger", snapshot.bootlegger);
+      }
+      if (snapshot.timer !== undefined) {
+        commit("session/stopTimer");
+        commit("session/setTimer", snapshot.timer);
+      }
+      if (Array.isArray(snapshot.grimoireHistoryRecords)) {
+        commit("session/setGrimoireHistoryRecords", {
+          records: snapshot.grimoireHistoryRecords,
+          activeId: snapshot.activeGrimoireHistoryId || "",
+        });
       }
     },
   },

@@ -33,6 +33,7 @@ class LiveSession {
     this._lastStateRequestAt = 0;
     this._handledDeliveryIds = new Set();
     this._pendingBatch = null;
+    this._snapshotTimer = null;
     this._hostHeartbeatTimer = null;
     this._passwordTimer = null;
     this._pendingJoinHasPassword = false;
@@ -84,6 +85,8 @@ class LiveSession {
         this._authTimer = null;
         clearTimeout(this._livenessTimer);
         this._livenessTimer = null;
+        clearTimeout(this._snapshotTimer);
+        this._snapshotTimer = null;
         this._stopHostHeartbeat();
       }
       if (err.code !== 1000) {
@@ -310,6 +313,9 @@ class LiveSession {
 
     this._isAuthenticated = true;
     this._store.commit("session/setReconnecting", false);
+    if (!this._isSpectator && result.hostTakeoverCode) {
+      this._store.commit("session/setHostTakeoverCode", result.hostTakeoverCode);
+    }
 
     if (this._isSpectator) {
       if (
@@ -776,6 +782,8 @@ class LiveSession {
     this._authTimer = null;
     clearTimeout(this._livenessTimer);
     this._livenessTimer = null;
+    clearTimeout(this._snapshotTimer);
+    this._snapshotTimer = null;
     clearTimeout(this._reconnectTimer);
     clearTimeout(this._store.state.session.joinTimeout);
     clearTimeout(this._store.state.session.hostTimeout);
@@ -917,6 +925,7 @@ class LiveSession {
       this._startHostHeartbeat();
       this.sendStId();
       this.sendGamestate();
+      this.scheduleHostSnapshot(true);
     } else {
       await this.showInputModal({
         inputType: "alert",
@@ -1218,6 +1227,103 @@ class LiveSession {
     }).catch(() => {
       return null;
     });
+  }
+
+  _buildHostSnapshot(includeHistory = true) {
+    const {
+      edition,
+      grimoire,
+      states,
+      teamsNames,
+      firstNight,
+      otherNight,
+      session,
+    } = this._store.state;
+    const { players, bluffs, fabled } = this._store.state.players;
+    const snapshot = {
+      edition: edition.isOfficial ? { id: edition.id } : edition,
+      ...(edition.isOfficial
+        ? {}
+        : { customRoles: this._store.getters.customRolesStripped }),
+      states,
+      teamsNames,
+      firstNight,
+      otherNight,
+      players: players.map((player) => ({
+        ...player,
+        role: (player.role && player.role.id) || "",
+      })),
+      bluffs: bluffs.map((role) => (role && role.id) || ""),
+      fabled,
+      phaseIndex: grimoire.phaseIndex,
+      isStorytelling: session.isStorytelling,
+      isReview: session.isReview,
+      initialRoleIds: session.initialRoleIds,
+      clearInfoVersion: session.clearInfoVersion,
+      nomination: session.nomination,
+      nominationDay: session.nominationDay,
+      nominationMarks: {
+        nominatorsByDay: session.nominationNominatorsByDay,
+        nomineesByDay: session.nominationNomineesByDay,
+      },
+      votes: Array.from(session.votes || []),
+      lockedVote: session.lockedVote,
+      votingSpeed: session.votingSpeed,
+      isVoteInProgress: session.isVoteInProgress,
+      isSecretVote: session.isSecretVote,
+      isVoteHistoryAllowed: session.isVoteHistoryAllowed,
+      markedPlayer: session.markedPlayer,
+      voteHistory: (session.voteHistory || []).map((vote) => ({
+        ...vote,
+        timestamp:
+          vote.timestamp instanceof Date
+            ? vote.timestamp.toISOString()
+            : vote.timestamp,
+      })),
+      voteSelected: session.voteSelected || [],
+      bootlegger: session.bootlegger,
+      timer: session.timer,
+      isUseOldOrder: session.isUseOldOrder,
+      isUseOldRole: session.isUseOldRole,
+    };
+    if (includeHistory) {
+      snapshot.grimoireHistoryRecords = session.grimoireHistoryRecords || [];
+      snapshot.activeGrimoireHistoryId = session.activeGrimoireHistoryId || "";
+    }
+    return snapshot;
+  }
+
+  sendHostSnapshot() {
+    if (
+      this._isSpectator ||
+      !this._isAuthenticated ||
+      !this._store.state.session.sessionId
+    ) {
+      return;
+    }
+    let snapshot = this._buildHostSnapshot(true);
+    try {
+      if (JSON.stringify(snapshot).length > 350000) {
+        snapshot = this._buildHostSnapshot(false);
+      }
+      this._send("hostSnapshot", snapshot);
+    } catch (e) {
+      // Ignore snapshot serialization errors.
+    }
+  }
+
+  scheduleHostSnapshot(immediate = false) {
+    if (this._isSpectator || !this._store.state.session.sessionId) return;
+    clearTimeout(this._snapshotTimer);
+    if (immediate) {
+      this._snapshotTimer = null;
+      this.sendHostSnapshot();
+      return;
+    }
+    this._snapshotTimer = setTimeout(() => {
+      this._snapshotTimer = null;
+      this.sendHostSnapshot();
+    }, 1200);
   }
 
   /**
@@ -3371,6 +3477,7 @@ class LiveLobby {
       case "identifyPlayerResult":
       case "createRoomResult":
       case "joinRoomResult":
+      case "takeoverHostResult":
       case "validateSessionResult":
       case "playerHeartbeatResult":
         this._resolveRequest(params);
@@ -3423,6 +3530,22 @@ class LiveLobby {
       profile,
       roomCode,
       password,
+    });
+    if (!result.ok && result.reason === "账户不存在")
+      this._clearLocalIdentity();
+    return result;
+  }
+
+  async takeoverHost({ profile, roomCode, takeoverCode }) {
+    const identity = await this.identifyPlayer(profile);
+    if (!identity.playerId) return { ok: false, reason: identity.reason };
+    const result = await this._request("takeoverHost", {
+      playerId: identity.playerId,
+      playerSecret:
+        identity.playerSecret || this._store.state.session.playerSecret,
+      profile,
+      roomCode,
+      takeoverCode,
     });
     if (!result.ok && result.reason === "账户不存在")
       this._clearLocalIdentity();
@@ -3621,6 +3744,9 @@ async function restoreStoredSession(store, lobby, { notify = false } = {}) {
     return;
   }
   store.commit("session/setSpectator", result.role !== "storyteller");
+  if (result.role === "storyteller" && result.hostTakeoverCode) {
+    store.commit("session/setHostTakeoverCode", result.hostTakeoverCode);
+  }
   if (result.role !== "storyteller") store.commit("toggleGrimoire", false);
   store.commit("session/setSessionId", result.roomCode);
 }
@@ -3890,6 +4016,54 @@ export default (store) => {
       case "session/setIsRole":
         session.setIsRole(payload);
         break;
+    }
+    if (
+      !state.session.isSpectator &&
+      state.session.sessionId &&
+      (type.startsWith("players/") ||
+        [
+          "setEdition",
+          "setCustomRoles",
+          "setStates",
+          "setTeamsNames",
+          "setFirstNight",
+          "setOtherNight",
+          "setPhaseIndex",
+          "nextPhase",
+          "previousPhase",
+          "toggleNight",
+          "session/startStorytelling",
+          "session/endStorytelling",
+          "session/setStorytelling",
+          "session/setIsReview",
+          "session/startReview",
+          "session/setInitialRoleIds",
+          "session/addInitialRoleSnapshot",
+          "session/clearDistributedPlayerInfo",
+          "session/nomination",
+          "session/setNomination",
+          "session/voteSync",
+          "session/clearVotes",
+          "session/lockVote",
+          "session/setMarkedPlayer",
+          "session/setSecretVote",
+          "session/setVoteHistoryAllowed",
+          "session/clearVoteHistory",
+          "session/markNomination",
+          "session/clearNominationNominator",
+          "session/clearNominationNominee",
+          "session/setNominationMarks",
+          "session/clearNominationMarks",
+          "session/setBootlegger",
+          "session/setTimer",
+          "session/setUseOldOrder",
+          "session/setUseOldRole",
+          "session/initializeGrimoireHistory",
+          "session/appendGrimoireHistoryEvents",
+          "session/removeGrimoireHistoryEvent",
+        ].includes(type))
+    ) {
+      session.scheduleHostSnapshot();
     }
   });
   restoreStoredSession(store, lobby);

@@ -13,6 +13,7 @@ module.exports = (store) => {
     "fabled",
     "session",
     "roomPassword",
+    "hostTakeoverCode",
     "stId",
     "claimedSeat",
     "playerVotes",
@@ -205,6 +206,12 @@ module.exports = (store) => {
     store.commit(
       "session/setRoomPassword",
       localStorage.getItem("roomPassword"),
+    );
+  }
+  if (localStorage.getItem("hostTakeoverCode")) {
+    store.commit(
+      "session/setHostTakeoverCode",
+      localStorage.getItem("hostTakeoverCode"),
     );
   }
   if (localStorage.getItem("savedRoomPasswords")) {
@@ -528,6 +535,13 @@ module.exports = (store) => {
           localStorage.setItem("roomPassword", payload);
         } else {
           localStorage.removeItem("roomPassword");
+        }
+        break;
+      case "session/setHostTakeoverCode":
+        if (payload) {
+          localStorage.setItem("hostTakeoverCode", payload);
+        } else {
+          localStorage.removeItem("hostTakeoverCode");
         }
         break;
       case "session/setSavedRoomPasswords":
