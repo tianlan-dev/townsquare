@@ -1015,7 +1015,7 @@ export default {
         },
       }).catch(() => null);
     },
-    async takeoverHostSession() {
+    async takeoverHostSession(presetRoomCode = null) {
       if (!(await this.ensurePlayerProfile())) return;
       if (this.session.sessionId) return;
       if (this.session.rooms === null) {
@@ -1029,19 +1029,36 @@ export default {
         return;
       }
 
+      const normalizedPreset =
+        typeof presetRoomCode === "string" || typeof presetRoomCode === "number"
+          ? Number(String(presetRoomCode).split("#").pop())
+          : NaN;
+      const hasPresetRoom =
+        Number.isInteger(normalizedPreset) && normalizedPreset >= 1;
+
       const input = await this.showInputModal({
         inputType: "takeoverHost",
         inputModal: "input",
-        inputData: {
-          name: ["请输入要接管的房间号", "请输入说书人接管码"],
-          length: 2,
-          placeholder: ["", ""],
-        },
+        inputData: hasPresetRoom
+          ? {
+              name: [`请输入房间 ${normalizedPreset} 的说书人接管码`],
+              length: 1,
+              placeholder: [""],
+            }
+          : {
+              name: ["请输入要接管的房间号", "请输入说书人接管码"],
+              length: 2,
+              placeholder: ["", ""],
+            },
       }).catch(() => null);
       if (input === null) return;
 
-      const roomCode = Number(String(input[0] || "").split("#").pop());
-      const takeoverCode = String(input[1] || "").trim();
+      const roomCode = hasPresetRoom
+        ? normalizedPreset
+        : Number(String(input[0] || "").split("#").pop());
+      const takeoverCode = String(
+        hasPresetRoom ? input[0] || "" : input[1] || "",
+      ).trim();
       if (!Number.isInteger(roomCode) || roomCode < 1 || !takeoverCode) {
         await this.showInputModal({
           inputType: "alert",
@@ -1524,6 +1541,15 @@ export default {
         return null;
       });
       if (input === null) return;
+
+      if (
+        input[0] &&
+        typeof input[0] === "object" &&
+        input[0].action === "takeover"
+      ) {
+        await this.takeoverHostSession(input[0].roomId);
+        return;
+      }
 
       const sessionId = Number(input[0].split("#").pop()).toString();
       if (sessionId) {

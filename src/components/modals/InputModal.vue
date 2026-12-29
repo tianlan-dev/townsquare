@@ -127,6 +127,15 @@
                 </span>
                 <span v-else>配置：未知</span>
               </div>
+              <button
+                type="button"
+                class="room-takeover-btn"
+                @click.stop="selectTakeoverRoom(room)"
+                @keydown.enter.stop
+                @keydown.space.stop
+              >
+                接管
+              </button>
             </div>
           </div>
           <div v-else class="room-list-empty">暂无可加入的房间</div>
@@ -469,6 +478,13 @@ export default {
       }
       this.close();
     },
+    selectTakeoverRoom(room) {
+      if (!room || !room.id) return;
+      if (this.session.inputResolver) {
+        this.session.inputResolver([{ action: "takeover", roomId: room.id }]);
+      }
+      this.close();
+    },
     ...mapMutations(["toggleModal"]),
   },
 };
@@ -632,8 +648,10 @@ export default {
 .room-list-row {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   padding: 8px;
   border-radius: 6px;
   background: rgba(255, 255, 255, 0.08);
@@ -651,10 +669,29 @@ export default {
 }
 
 .room-list-main {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+
+.room-takeover-btn {
+  flex: 0 0 auto;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 215, 106, 0.55);
+  background: rgba(255, 215, 106, 0.16) !important;
+  color: #ffe394 !important;
+  font-size: 0.8em;
+  line-height: 1.3;
+  white-space: nowrap;
+
+  &:hover {
+    background: rgba(255, 215, 106, 0.3) !important;
+    color: #fff !important;
+  }
 }
 
 .room-list-row strong {

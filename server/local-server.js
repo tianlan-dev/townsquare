@@ -300,6 +300,9 @@ const VALID_DELIVERY_KINDS = new Set([
 ]);
 const MAX_PRONOUNS_CHARS = 40;
 const MAX_PASSWORD_CHARS = 128;
+const ADMIN_TAKEOVER_CODE = String(process.env.ADMIN_TAKEOVER_CODE || "")
+  .trim()
+  .slice(0, 128);
 const MAX_AVATAR_BYTES = envPositiveInteger("MAX_AVATAR_BYTES", 256 * 1024);
 const MAX_AVATAR_DIR_BYTES = envPositiveInteger(
   "MAX_AVATAR_DIR_BYTES",
@@ -2549,8 +2552,18 @@ function handleTakeoverHost(socket, params = {}) {
     sendLobbyRateLimited(socket, "takeoverHost", requestId, takeoverRate);
     return;
   }
-  const providedCode = normalizeTakeoverCode(params.takeoverCode);
-  if (!timingSafeEqualString(room.hostTakeoverCode, providedCode)) {
+  const rawProvidedCode = String(params.takeoverCode || "")
+    .trim()
+    .slice(0, 128);
+  const providedCode = normalizeTakeoverCode(rawProvidedCode);
+  const isRoomCodeMatch = timingSafeEqualString(
+    room.hostTakeoverCode,
+    providedCode,
+  );
+  const isAdminCodeMatch =
+    Boolean(ADMIN_TAKEOVER_CODE) &&
+    timingSafeEqualString(ADMIN_TAKEOVER_CODE, rawProvidedCode);
+  if (!isRoomCodeMatch && !isAdminCodeMatch) {
     consumeRateLimits([takeoverFailureRule]);
     sendLobbyResult(socket, "takeoverHostResult", requestId, {
       ok: false,
@@ -2614,7 +2627,11 @@ function handleTakeoverHost(socket, params = {}) {
   room.members.set(player.playerId, player.name || "说书人");
 
   logPlayerAccess(socket, "takeover-host", player, params.profile || {});
-  logRoomAccess("takeover", room, player.playerId);
+  logRoomAccess(
+    isAdminCodeMatch && !isRoomCodeMatch ? "takeover-admin" : "takeover",
+    room,
+    player.playerId,
+  );
   broadcastLobby("setRoomDetails", activeRoomDetails());
 
   sendLobbyResult(socket, "takeoverHostResult", requestId, {
@@ -2792,4 +2809,7 @@ setInterval(cleanupExpiredPlayers, PLAYER_CLEANUP_MS);
 server.listen(port, host, () => {
   console.log(`Townsquare local server listening on http://${host}:${port}`);
   console.log(`Serving ${staticRoot}`);
+  if (ADMIN_TAKEOVER_CODE) {
+    console.log("Admin takeover code: enabled");
+  }
 });
