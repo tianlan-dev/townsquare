@@ -39,7 +39,7 @@
     </div>
     <div class="warningReview" v-if="session.isReview">
       <font-awesome-icon icon="exclamation-triangle" />
-      <span> 警告: 正在使用复盘视角，只能通过结束说书来重置。 </span>
+      <span> 警告: 正在使用复盘视角，只能通过重开一局来重置。 </span>
     </div>
     <label class="multiple" :class="{ checked: allowMultiple }">
       <font-awesome-icon :icon="allowMultiple ? 'check-square' : 'square'" />

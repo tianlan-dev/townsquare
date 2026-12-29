@@ -602,6 +602,9 @@ class LiveSession {
       case "claim":
         this._updateSeat(params);
         break;
+      case "claimRejected":
+        this._handleClaimRejected(params);
+        break;
       case "leaveSeat":
         this._updateLeaveSeat();
         break;
@@ -646,14 +649,17 @@ class LiveSession {
       case "swap":
         if (!this._isSpectator) return;
         this._store.commit("players/swap", params);
+        this._syncClaimedSeat();
         break;
       case "move":
         if (!this._isSpectator) return;
         this._store.commit("players/move", params);
+        this._syncClaimedSeat();
         break;
       case "remove":
         if (!this._isSpectator) return;
         this._store.commit("players/remove", params);
+        this._syncClaimedSeat();
         break;
       case "marked":
         if (!this._isSpectator) return;
@@ -1686,14 +1692,6 @@ class LiveSession {
           this._store.commit("session/setTimer", timer);
         }
       }
-      this._store.commit(
-        "session/claimSeat",
-        claimedSeat !== undefined
-          ? claimedSeat
-          : players.findIndex(
-              (player) => player.id === this._store.state.session.playerId,
-            ),
-      );
       this._store.commit("players/setFabled", {
         fabled,
         stName: storytellerName,
@@ -1703,6 +1701,24 @@ class LiveSession {
       this._store.commit("setTeamsNames", teamsNames);
       this._store.commit("setFirstNight", firstNight);
       this._store.commit("setOtherNight", otherNight);
+    }
+    this._syncClaimedSeat(
+      !isLightweight && claimedSeat !== undefined ? claimedSeat : undefined,
+    );
+  }
+
+  _syncClaimedSeat(explicitSeat = undefined) {
+    if (!this._isSpectator) return;
+    const players = this._store.state.players.players;
+    const actualSeat =
+      explicitSeat !== undefined
+        ? explicitSeat
+        : players.findIndex(
+            (player) =>
+              player && player.id === this._store.state.session.playerId,
+          );
+    if (this._store.state.session.claimedSeat !== actualSeat) {
+      this._store.commit("session/setClaimedSeat", actualSeat);
     }
   }
 
@@ -2022,6 +2038,9 @@ class LiveSession {
         this._store.commit("session/setPlayerName", value);
         this._send("presenceUpdate", { name: value });
       }
+      if (property === "id") {
+        this._syncClaimedSeat();
+      }
     }
   }
 
@@ -2031,7 +2050,7 @@ class LiveSession {
   }
 
   _updateLeaveSeat() {
-    this._store.state.session.claimedSeat = -1;
+    this._store.commit("session/setClaimedSeat", -1);
   }
 
   /**
@@ -2264,22 +2283,55 @@ class LiveSession {
    */
   claimSeat(seat) {
     if (!this._isSpectator) return;
-    if (!this._store.state.session.isStorytellerOnline) return;
+    if (!this._store.state.session.isStorytellerOnline) {
+      this._syncClaimedSeat();
+      return;
+    }
     const players = this._store.state.players.players;
+    const playerId = this._store.state.session.playerId;
+    if (seat >= 0 && seat >= players.length) {
+      this._handleClaimRejected({ seat, reason: "missing" });
+      return;
+    }
+    if (seat >= 0 && players[seat].id && players[seat].id !== playerId) {
+      this._handleClaimRejected({
+        seat,
+        reason: "occupied",
+        occupantName: players[seat].name || "",
+      });
+      return;
+    }
     if (
       players.length > seat &&
-      (seat < 0 ||
-        !players[seat].id ||
-        players[seat].id === this._store.state.session.playerId)
+      (seat < 0 || !players[seat].id || players[seat].id === playerId)
     ) {
-      // this._send("claim", [seat, this._store.state.session.playerId, this._store.state.session.playerName, this._store.state.session.playerAvatar]);
       this._sendDirect("host", "claim", [
         seat,
-        this._store.state.session.playerId,
+        playerId,
         this._store.state.session.playerName,
         this._store.state.session.playerAvatar,
       ]);
     }
+  }
+
+  async _handleClaimRejected({ seat = -1, reason = "occupied", occupantName = "" } = {}) {
+    if (!this._isSpectator) return;
+    this._syncClaimedSeat();
+    const seatLabel =
+      Number.isInteger(seat) && seat >= 0 ? `${seat + 1}号位` : "该座位";
+    const message =
+      reason === "missing"
+        ? `占座失败，${seatLabel}已不存在，请重新选择空位。`
+        : `占座失败，${seatLabel}已经被${
+            occupantName ? `「${occupantName}」` : "其他玩家"
+          }抢先占用了，请选择其他空位。`;
+    await this.showInputModal({
+      inputType: "alert",
+      inputModal: "text",
+      inputData: {
+        name: [message],
+      },
+    }).catch(() => null);
   }
 
   /**
@@ -2293,8 +2345,26 @@ class LiveSession {
     if (this._isSpectator) return;
     // const property = "id";
     const players = this._store.state.players.players;
-    if (!Number.isInteger(index) || index >= players.length) return;
-    if (index >= 0 && players[index].id && players[index].id !== value) return;
+    if (!Number.isInteger(index)) return;
+    if (index >= players.length) {
+      if (value) {
+        this._sendDirect(value, "claimRejected", {
+          seat: index,
+          reason: "missing",
+        });
+      }
+      return;
+    }
+    if (index >= 0 && players[index].id && players[index].id !== value) {
+      if (value) {
+        this._sendDirect(value, "claimRejected", {
+          seat: index,
+          reason: "occupied",
+          occupantName: players[index].name || "",
+        });
+      }
+      return;
+    }
     // remove previous seat
     const oldIndex = players.findIndex(({ id }) => id === value);
     const existingSeatPlayer = oldIndex >= 0 ? players[oldIndex] : null;

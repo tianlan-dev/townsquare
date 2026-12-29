@@ -108,9 +108,7 @@
 
           <template v-if="tab === 'session' && isSessionTabVisible">
             <!-- Session -->
-            <li class="headline">
-              {{ session.isSpectator ? "玩家" : "说书人" }}
-            </li>
+            <li class="headline">说书人</li>
             <div class="options">
               <li
                 v-if="!session.isSpectator"
@@ -128,12 +126,6 @@
                 :class="{ locked: isStoryPreparation || session.isReview }"
               >
                 前进到下一阶段
-              </li>
-              <li @click="toggleModal('reference')">角色技能表</li>
-              <li @click="toggleModal('nightOrder')">夜间顺序表</li>
-              <li @click="toggleGrimoire" v-if="players.length">
-                <template v-if="!grimoire.isPublic">隐藏角色</template>
-                <template v-if="grimoire.isPublic">显示</template>
               </li>
               <li
                 v-if="isOnlineStoryteller"
@@ -185,6 +177,30 @@
             <!-- Users -->
             <li class="headline">房间和玩家</li>
             <div class="options">
+              <li
+                v-if="
+                  session.isSpectator &&
+                  session.sessionId &&
+                  session.claimedSeat < 0
+                "
+                @click="openClaimSeatDialog"
+                :class="{
+                  disabled: !session.isStorytellerOnline || !vacantSeats.length,
+                }"
+              >
+                坐下
+              </li>
+              <li
+                v-if="
+                  session.isSpectator &&
+                  session.sessionId &&
+                  session.claimedSeat >= 0
+                "
+                @click="vacateSeatFromMenu"
+                :class="{ disabled: !session.isStorytellerOnline }"
+              >
+                起立
+              </li>
               <li v-if="session.sessionId" @click="leaveSession">
                 {{ session.isSpectator ? "退出房间" : "解散房间" }}
               </li>
@@ -255,29 +271,20 @@
               >
                 配置角色
               </li>
+              <li @click="toggleModal('reference')">角色技能表</li>
+              <li @click="toggleModal('nightOrder')">夜间顺序表</li>
               <li
                 v-if="!session.isSpectator"
-                @click="useOldOrderAsk"
-                :class="{ locked: session.isStorytelling }"
+                @click="openAdvancedRoleSettings"
               >
-                使用原夜间顺序
-              </li>
-              <li
-                v-if="!session.isSpectator"
-                @click="useOldRoleAsk"
-                :class="{ locked: session.isStorytelling }"
-              >
-                使用原角色能力
-              </li>
-              <li v-if="!session.isSpectator" @click="customiseBootlegger">
-                <small> 自定义私货商人 </small>
+                高级规则设置
               </li>
               <li
                 @click="clearRoles"
                 v-if="players.length"
                 :class="{ locked: isClearRecordsLocked }"
               >
-                {{ session.isSpectator ? "重置全部记录" : "结束说书" }}
+                {{ session.isSpectator ? "重置全部记录" : "重开一局" }}
               </li>
             </div>
           </template>
@@ -349,6 +356,69 @@
       </ul>
     </div>
 
+    <div
+      v-if="selectingAdvancedRoleSettings"
+      class="dialog advanced-role-dialog"
+      @click.stop
+    >
+      <span>
+        <b>高级规则设置</b>
+      </span>
+      <div class="dialog-button-list">
+        <button
+          type="button"
+          :disabled="isStoryConfigLocked"
+          @click="openOldOrderFromAdvanced"
+        >
+          使用原夜间顺序{{ isStoryConfigLocked ? "（说书中不可改）" : "" }}
+        </button>
+        <button
+          type="button"
+          :disabled="isStoryConfigLocked"
+          @click="openOldRoleFromAdvanced"
+        >
+          使用原角色能力{{ isStoryConfigLocked ? "（说书中不可改）" : "" }}
+        </button>
+        <button type="button" @click="openBootleggerFromAdvanced">
+          自定义私货商人
+        </button>
+        <button
+          type="button"
+          class="secondary-action"
+          @click="selectingAdvancedRoleSettings = false"
+        >
+          关闭
+        </button>
+      </div>
+    </div>
+    <div
+      v-if="selectingClaimSeat"
+      class="dialog claim-seat-dialog"
+      @click.stop
+    >
+      <span>
+        <b>请选择要入座的空位</b>
+      </span>
+      <div class="claim-seat-grid">
+        <button
+          v-for="seatIndex in claimableSeatIndices"
+          :key="seatIndex"
+          type="button"
+          @click="claimSeatFromMenu(seatIndex)"
+        >
+          {{ seatIndex + 1 }}号位
+        </button>
+      </div>
+      <div class="dialog-secondary">
+        <button
+          type="button"
+          class="secondary-action"
+          @click="selectingClaimSeat = false"
+        >
+          取消
+        </button>
+      </div>
+    </div>
     <div v-if="selectingOldOrder" class="dialog">
       <span>
         <b>请选择想要使用原版顺序的官方角色</b>
@@ -589,10 +659,15 @@ export default {
       );
     },
     isSessionTabVisible() {
-      return !!this.session.sessionId;
+      return !!this.session.sessionId && !this.session.isSpectator;
     },
     isPlayersTabVisible() {
       return !!this.session.sessionId;
+    },
+    vacantSeats() {
+      return this.players
+        .map((player, index) => ({ player, index, seat: index + 1 }))
+        .filter(({ player }) => player && !player.id);
     },
     isOnlineStoryteller() {
       return !!this.session.sessionId && !this.session.isSpectator;
@@ -628,6 +703,9 @@ export default {
       distributingTypes: false,
       isSendingBluff: true,
       selectingEditions: false,
+      selectingAdvancedRoleSettings: false,
+      selectingClaimSeat: false,
+      claimableSeatIndices: [],
       selectingOldOrder: false,
       selectingOldRole: false,
       pendingEditions: {
@@ -653,10 +731,19 @@ export default {
   },
   watch: {
     "session.sessionId"() {
+      this.selectingAdvancedRoleSettings = false;
+      this.selectingClaimSeat = false;
       this.ensureVisibleTab();
     },
     "session.isSpectator"() {
+      this.selectingAdvancedRoleSettings = false;
+      this.selectingClaimSeat = false;
       this.ensureVisibleTab();
+    },
+    "session.claimedSeat"(seat) {
+      if (seat >= 0) {
+        this.selectingClaimSeat = false;
+      }
     },
   },
   mounted() {
@@ -670,7 +757,7 @@ export default {
     ensureVisibleTab() {
       if (!this.session.sessionId) return;
       if (this.tab === "session" && !this.isSessionTabVisible) {
-        this.tab = this.isPlayersTabVisible ? "players" : "characters";
+        this.tab = "characters";
       }
       if (this.tab === "players" && !this.isPlayersTabVisible) {
         this.tab = "characters";
@@ -1579,7 +1666,7 @@ export default {
           inputType: "alert",
           inputModal: "text",
           inputData: {
-            name: ["请先开启复盘视角，再结束说书。"],
+            name: ["请先开启复盘视角，再重开一局。"],
           },
         }).catch(() => {
           return null;
@@ -1595,7 +1682,7 @@ export default {
           name: [
             this.session.isSpectator
               ? "确定要重置全部记录吗？"
-              : "确定要结束说书并重置全部角色吗？",
+              : "确定要重开一局并重置全部角色吗？",
           ],
         },
       }).catch(() => {
@@ -1668,7 +1755,7 @@ export default {
         inputModal: "confirm",
         inputData: {
           name: [
-            "是否开启复盘视角？（所有玩家将看到角色，开启后只能通过结束说书重置）",
+            "是否开启复盘视角？（所有玩家将看到角色，开启后只能通过重开一局重置）",
           ],
         },
       }).catch(() => {
@@ -1698,6 +1785,113 @@ export default {
           winnerTeam,
         });
       }
+    },
+    openAdvancedRoleSettings() {
+      if (this.session.isSpectator) return;
+      this.selectingOldOrder = false;
+      this.selectingOldRole = false;
+      this.selectingClaimSeat = false;
+      this.selectingAdvancedRoleSettings = !this.selectingAdvancedRoleSettings;
+      if (this.selectingAdvancedRoleSettings) {
+        this.setMenuOpen(false);
+      }
+    },
+    openOldOrderFromAdvanced() {
+      if (this.isStoryConfigLocked) return;
+      this.selectingAdvancedRoleSettings = false;
+      this.useOldOrderAsk();
+    },
+    openOldRoleFromAdvanced() {
+      if (this.isStoryConfigLocked) return;
+      this.selectingAdvancedRoleSettings = false;
+      this.useOldRoleAsk();
+    },
+    openBootleggerFromAdvanced() {
+      this.selectingAdvancedRoleSettings = false;
+      this.customiseBootlegger();
+    },
+    async openClaimSeatDialog() {
+      if (!this.session.isSpectator || !this.session.sessionId) return;
+      if (!this.session.isStorytellerOnline) {
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: ["说书人当前离线，暂时无法坐下。"],
+          },
+        }).catch(() => null);
+        return;
+      }
+      const vacant = this.vacantSeats.map((item) => item.index);
+      if (!vacant.length) {
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: ["当前没有空座位可供入座。"],
+          },
+        }).catch(() => null);
+        return;
+      }
+      this.selectingAdvancedRoleSettings = false;
+      this.claimableSeatIndices = vacant;
+      this.selectingClaimSeat = true;
+      this.setMenuOpen(false);
+    },
+    async claimSeatFromMenu(seatIndex) {
+      if (!this.session.isSpectator || !this.session.sessionId) return;
+      if (!this.session.isStorytellerOnline) {
+        this.selectingClaimSeat = false;
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: ["说书人当前离线，暂时无法坐下。"],
+          },
+        }).catch(() => null);
+        return;
+      }
+      const targetPlayer = this.players[seatIndex];
+      if (!targetPlayer) {
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: [`占座失败，${seatIndex + 1}号位已不存在，请重新选择空位。`],
+          },
+        }).catch(() => null);
+        this.claimableSeatIndices = this.vacantSeats.map((item) => item.index);
+        if (!this.claimableSeatIndices.length) {
+          this.selectingClaimSeat = false;
+        }
+        return;
+      }
+      if (targetPlayer.id && targetPlayer.id !== this.session.playerId) {
+        const occupant = targetPlayer.name ? `「${targetPlayer.name}」` : "其他玩家";
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: [
+              `占座失败，${seatIndex + 1}号位已经被${occupant}抢先占用了，请选择其他空位。`,
+            ],
+          },
+        }).catch(() => null);
+        this.claimableSeatIndices = this.vacantSeats.map((item) => item.index);
+        if (!this.claimableSeatIndices.length) {
+          this.selectingClaimSeat = false;
+        }
+        return;
+      }
+      this.selectingClaimSeat = false;
+      this.$store.commit("session/claimSeat", seatIndex);
+    },
+    vacateSeatFromMenu() {
+      if (!this.session.isSpectator || !this.session.sessionId) return;
+      if (!this.session.isStorytellerOnline) return;
+      if (this.session.claimedSeat < 0) return;
+      this.setMenuOpen(false);
+      this.$store.commit("session/claimSeat", -1);
     },
     useOldOrderAsk() {
       if (this.isStoryConfigLocked) return;
@@ -2198,6 +2392,38 @@ export default {
   &:hover {
     color: #fff;
     border-color: rgba(255, 255, 255, 0.58);
+  }
+}
+
+.dialog .dialog-button-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+
+  button {
+    padding: 6px 12px;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.dialog .claim-seat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  max-width: 280px;
+
+  button {
+    min-width: 68px;
+    padding: 6px 10px;
+    cursor: pointer;
   }
 }
 </style>

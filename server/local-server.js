@@ -896,6 +896,7 @@ const PLAYER_ROOM_COMMANDS = new Set(["ping", "pronouns", "vote"]);
 
 const HOST_DIRECT_COMMANDS = new Set([
   "bluff",
+  "claimRejected",
   "clearPlayerInfo",
   "edition",
   "firstNight",
@@ -1040,6 +1041,19 @@ function sanitizeHostPayload(command, params) {
     }
   } else if (command === "player" && params.property === "image") {
     params.value = safeAvatarValue(params.value);
+  } else if (command === "claimRejected") {
+    const rawName = String(params.occupantName || "")
+      .replace(/[\r\n\t]+/g, " ")
+      .trim()
+      .slice(0, 40);
+    return {
+      seat: Number.isInteger(params.seat) ? params.seat : -1,
+      reason:
+        params.reason === "occupied" || params.reason === "missing"
+          ? params.reason
+          : "occupied",
+      occupantName: rawName,
+    };
   }
   return params;
 }

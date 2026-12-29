@@ -559,6 +559,7 @@ module.exports = (store) => {
         }
         break;
       case "session/claimSeat":
+      case "session/setClaimedSeat":
         if (payload >= 0) {
           localStorage.setItem("claimedSeat", payload);
         } else {

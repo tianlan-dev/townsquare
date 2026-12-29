@@ -829,6 +829,7 @@ const mutations = {
     state.inputRejecter = null;
   },
   claimSeat: set("claimedSeat"),
+  setClaimedSeat: set("claimedSeat"),
   distributeRoles: set("isRolesDistributed"),
   distributeSeatRole(state, { val }) {
     state.isRolesDistributed = !!val;
