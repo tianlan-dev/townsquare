@@ -396,6 +396,10 @@ let socketSequence = 0;
 const ROOM_CODE_MAX = 999999;
 const USED_ROOM_CODE_TTL_MS =
   Number(process.env.USED_ROOM_CODE_TTL_MS) || 24 * 60 * 60 * 1000;
+const WS_HEARTBEAT_INTERVAL_MS = envPositiveInteger(
+  "WS_HEARTBEAT_INTERVAL_MS",
+  25 * SECOND_MS,
+);
 const PLAYER_HEARTBEAT_TTL_MS =
   Number(process.env.PLAYER_HEARTBEAT_TTL_MS) || 2 * 60 * 60 * 1000;
 const PLAYER_CLEANUP_MS =
@@ -1975,6 +1979,9 @@ function handleSessionMessage(socket, raw) {
         acknowledgeDeliveries(room, socket.playerId, params);
       }
       break;
+    case "aliveCheck":
+      send(socket, "aliveAck", params);
+      break;
     case "uploadFile":
       if (isSocketRoomMember(socket)) handleUpload(socket, params);
       break;
@@ -2485,6 +2492,13 @@ server.on("upgrade", (req, socket, head) => {
   const targetWss = pathname.startsWith("/ws/") ? wss : lobbyWss;
   targetWss.handleUpgrade(req, socket, head, (ws) => {
     ws.clientIp = clientIp;
+    ws.isAlive = true;
+    ws.on("pong", () => {
+      ws.isAlive = true;
+    });
+    ws.on("message", () => {
+      ws.isAlive = true;
+    });
     ws.on("error", handleSocketError);
     addActiveConnection(clientIp);
     ws.once("close", () => removeActiveConnection(clientIp));
@@ -2495,6 +2509,26 @@ server.on("upgrade", (req, socket, head) => {
     }
   });
 });
+
+function probeWebSocketServer(wsServer) {
+  wsServer.clients.forEach((ws) => {
+    if (ws.isAlive === false) {
+      ws.terminate();
+      return;
+    }
+    ws.isAlive = false;
+    try {
+      ws.ping();
+    } catch (e) {
+      ws.terminate();
+    }
+  });
+}
+
+setInterval(() => {
+  probeWebSocketServer(wss);
+  probeWebSocketServer(lobbyWss);
+}, WS_HEARTBEAT_INTERVAL_MS);
 
 setInterval(cleanupExpiredPlayers, PLAYER_CLEANUP_MS);
 

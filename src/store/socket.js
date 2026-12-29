@@ -26,6 +26,8 @@ class LiveSession {
     this._pingInterval = 15 * 1000; // 15 seconds between pings
     this._pingTimer = null;
     this._authTimer = null;
+    this._livenessTimer = null;
+    this._lastLivenessCheckAt = 0;
     this._isAuthenticated = false;
     this._isJoinValidated = false;
     this._lastStateRequestAt = 0;
@@ -80,6 +82,8 @@ class LiveSession {
         this._pingTimer = null;
         clearTimeout(this._authTimer);
         this._authTimer = null;
+        clearTimeout(this._livenessTimer);
+        this._livenessTimer = null;
         this._stopHostHeartbeat();
       }
       if (err.code !== 1000) {
@@ -464,6 +468,10 @@ class LiveSession {
       case "deliveryStatus":
         this._handleDeliveryStatus(params);
         break;
+      case "aliveAck":
+        clearTimeout(this._livenessTimer);
+        this._livenessTimer = null;
+        break;
       case "alertPopup":
         this._alertPopup(params);
         break;
@@ -766,6 +774,8 @@ class LiveSession {
     this._pingTimer = null;
     clearTimeout(this._authTimer);
     this._authTimer = null;
+    clearTimeout(this._livenessTimer);
+    this._livenessTimer = null;
     clearTimeout(this._reconnectTimer);
     clearTimeout(this._store.state.session.joinTimeout);
     clearTimeout(this._store.state.session.hostTimeout);
@@ -1111,6 +1121,32 @@ class LiveSession {
       this._store.state.session.playerId,
     );
     this._sendDirect("host", "getStId", this._store.state.session.playerId);
+  }
+
+  verifyConnectionOnResume() {
+    const channel = this._store.state.session.sessionId;
+    if (!channel) return;
+    if (!this._socket || this._socket.readyState > 1) {
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
+      this.connect(channel);
+      return;
+    }
+    if (this._socket.readyState !== 1 || !this._isAuthenticated) return;
+    const now = Date.now();
+    if (now - this._lastLivenessCheckAt < 3000) return;
+    this._lastLivenessCheckAt = now;
+    const socket = this._socket;
+    clearTimeout(this._livenessTimer);
+    this._send("aliveCheck", now);
+    this._livenessTimer = setTimeout(() => {
+      if (this._socket !== socket) return;
+      this._livenessTimer = null;
+      this._store.commit("session/setReconnecting", true);
+      if (socket && socket.readyState <= 1) {
+        socket.close(4004, "Liveness timeout");
+      }
+    }, 2500);
   }
 
   refreshSpectatorSession() {
@@ -3596,15 +3632,22 @@ export default (store) => {
   if (window.location.pathname === "/") lobby.connect();
   // setup
   const session = new LiveSession(store);
-  const refreshSpectatorSession = () => {
+  const handleResume = () => {
     if (document.visibilityState && document.visibilityState !== "visible") {
       return;
     }
+    if (
+      window.location.pathname === "/" &&
+      (!lobby._socket || lobby._socket.readyState > 1)
+    ) {
+      lobby.connect();
+    }
+    session.verifyConnectionOnResume();
     session.refreshSpectatorSession();
   };
-  window.addEventListener("focus", refreshSpectatorSession);
-  window.addEventListener("online", refreshSpectatorSession);
-  document.addEventListener("visibilitychange", refreshSpectatorSession);
+  window.addEventListener("focus", handleResume);
+  window.addEventListener("online", handleResume);
+  document.addEventListener("visibilitychange", handleResume);
 
   // listen to mutations
   store.subscribe(({ type, payload }, state) => {
