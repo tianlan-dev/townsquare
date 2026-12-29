@@ -412,10 +412,18 @@ const WS_HEARTBEAT_INTERVAL_MS = envPositiveInteger(
   "WS_HEARTBEAT_INTERVAL_MS",
   25 * SECOND_MS,
 );
-const PLAYER_HEARTBEAT_TTL_MS =
-  Number(process.env.PLAYER_HEARTBEAT_TTL_MS) || 2 * 60 * 60 * 1000;
-const PLAYER_CLEANUP_MS =
-  Number(process.env.PLAYER_CLEANUP_MS) || 5 * 60 * 1000;
+const PLAYER_HEARTBEAT_TTL_MS = envPositiveInteger(
+  "PLAYER_HEARTBEAT_TTL_MS",
+  8 * HOUR_MS,
+);
+const EMPTY_ROOM_TTL_MS = envPositiveInteger(
+  "EMPTY_ROOM_TTL_MS",
+  30 * MINUTE_MS,
+);
+const PLAYER_CLEANUP_MS = envPositiveInteger(
+  "PLAYER_CLEANUP_MS",
+  5 * MINUTE_MS,
+);
 
 function now() {
   return Date.now();
@@ -797,6 +805,7 @@ function createRoomRecord(roomCode, storyteller, params = {}) {
     pendingDeliveries: new Map(),
     deliverySeq: 0,
     createdAt: now(),
+    lastActiveAt: now(),
     lastHostHeartbeat: now(),
     isStorytelling: false,
     playerCount:
@@ -811,12 +820,27 @@ function createRoomRecord(roomCode, storyteller, params = {}) {
   return room;
 }
 
-function isRoomExpired(room) {
+function isRoomExpired(room, timestamp = now()) {
   if (!room) return true;
   const storyteller = players.get(room.storytellerId);
-  return (
-    !storyteller || now() - storyteller.lastHeartbeat > PLAYER_HEARTBEAT_TTL_MS
-  );
+  if (
+    !storyteller ||
+    timestamp - storyteller.lastHeartbeat > PLAYER_HEARTBEAT_TTL_MS
+  ) {
+    return true;
+  }
+  // 无人加入且说书人已离线的空房按更短超时清理，有玩家的房间仍保留至 PLAYER_HEARTBEAT_TTL_MS。
+  if (room.members.size <= 1 && !isHostOnline(room)) {
+    const lastActive = Math.max(
+      room.lastActiveAt || 0,
+      room.lastHostHeartbeat || 0,
+      room.createdAt || 0,
+    );
+    if (timestamp - lastActive > EMPTY_ROOM_TTL_MS) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function send(socket, command, params, feedback = false) {
@@ -1502,6 +1526,11 @@ function cleanupExpiredPlayers() {
       cleanupPlayer(player.playerId);
     }
   });
+  Array.from(rooms.values()).forEach((room) => {
+    if (isRoomExpired(room, timestamp)) {
+      closeRoom(room, "房间因长时间无人在线已被清理。");
+    }
+  });
   pruneUsedRoomCodes();
   pruneRateLimitBuckets(timestamp);
 }
@@ -1817,6 +1846,7 @@ function handleRequest(room, socket, requests) {
       socket.isHost = true;
       updateHostRoomInfo(room, requestParams);
       room.lastHostHeartbeat = Date.now();
+      room.lastActiveAt = room.lastHostHeartbeat;
       if (!alreadyCurrentHost) {
         broadcastRoom(room, socket, "storytellerOnline", true);
         broadcastRoom(room, socket, "storytellerName", room.hostName || "说书人");
@@ -2000,6 +2030,7 @@ function handleSessionMessage(socket, raw) {
         }
         updateHostRoomInfo(room, params);
         room.lastHostHeartbeat = now();
+        room.lastActiveAt = room.lastHostHeartbeat;
         broadcastLobby("setRoomDetails", activeRoomDetails());
       }
       break;
@@ -2107,6 +2138,7 @@ function handleSessionAuth(socket, params = {}) {
     room.host = socket;
     socket.isHost = true;
     room.lastHostHeartbeat = now();
+    room.lastActiveAt = room.lastHostHeartbeat;
     broadcastRoom(room, socket, "storytellerOnline", true);
     broadcastRoom(room, socket, "storytellerName", room.hostName || "说书人");
     flushPendingSeatVacates(room);
@@ -2183,6 +2215,7 @@ function attachSession(socket, pathname) {
     if (activeRoom.host === socket) {
       broadcastRoom(activeRoom, socket, "storytellerOnline", false);
       activeRoom.host = null;
+      activeRoom.lastActiveAt = now();
       broadcastLobby("setRoomDetails", activeRoomDetails());
     }
   });
@@ -2518,6 +2551,7 @@ function handleTakeoverHost(socket, params = {}) {
   room.hostName = player.name || "说书人";
   room.hostTakeoverCode = randomTakeoverCode();
   room.lastHostHeartbeat = now();
+  room.lastActiveAt = room.lastHostHeartbeat;
   player.currentRoomId = room.channel;
   player.roomRole = "storyteller";
   player.createdRoomId = room.channel;

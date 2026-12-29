@@ -74,6 +74,9 @@ development 启动脚本会读取 `.env.development.local`，停止占用同一�
 | `MAX_AVATAR_DIR_BYTES` | 200 MB | `local-data/avatars` 总配额，超出后拒绝新上传 |
 | `LOG_MAX_BYTES` | 5 MB | 访问日志单文件上限，超过后轮转 |
 | `LOG_KEEP_FILES` | 3 | 访问日志保留的旧文件数（`.1` 到 `.3`） |
+| `WS_HEARTBEAT_INTERVAL_MS` | 25 秒 | WebSocket 协议层 `ping/pong` 探活周期 |
+| `PLAYER_HEARTBEAT_TTL_MS` | 8 小时 | 玩家与活跃房间无心跳保留时长（适配中场休息） |
+| `EMPTY_ROOM_TTL_MS` | 30 分钟 | 无人加入且说书人离线的空房自动清理时长 |
 
 其他行为：
 
