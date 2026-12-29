@@ -52,6 +52,42 @@
         </button>
       </div>
     </transition>
+    <transition name="toast">
+      <div v-if="showSeatGuideBanner" class="seat-guide-banner">
+        <div class="seat-guide-header">
+          <div class="seat-guide-text">
+            你尚未入座，点击任意空座位即可坐下
+          </div>
+          <div class="seat-guide-actions">
+            <button
+              type="button"
+              class="seat-guide-btn primary"
+              @click="toggleQuickSeatPicker"
+            >
+              {{ isQuickSeatPickerOpen ? "收起座号" : "选座位号" }}
+            </button>
+            <button
+              type="button"
+              class="seat-guide-btn"
+              @click="hideSeatGuideBanner"
+            >
+              隐藏
+            </button>
+          </div>
+        </div>
+        <div v-if="isQuickSeatPickerOpen" class="seat-guide-picker">
+          <button
+            v-for="seat in vacantSeats"
+            :key="seat.index"
+            type="button"
+            class="seat-pick-btn"
+            @click="quickClaimSeat(seat.index)"
+          >
+            {{ seat.seat }}号位
+          </button>
+        </div>
+      </div>
+    </transition>
     <TownInfo
       v-if="showTownInfo"
       :show-details="!session.nomination"
@@ -123,6 +159,8 @@ export default {
     return {
       isDeliveryBannerReady: false,
       deliveryBannerTimer: null,
+      isSeatGuideHidden: false,
+      isQuickSeatPickerOpen: false,
     };
   },
   computed: {
@@ -172,8 +210,32 @@ export default {
         !this.session.isDeliveryNoticeHidden
       );
     },
+    vacantSeats() {
+      return this.players
+        .map((player, index) => ({ player, index, seat: index + 1 }))
+        .filter(({ player }) => player && !player.id);
+    },
+    showSeatGuideBanner() {
+      return (
+        this.session.isSpectator &&
+        !!this.session.sessionId &&
+        this.session.isStorytellerOnline &&
+        this.session.claimedSeat === -1 &&
+        this.vacantSeats.length > 0 &&
+        !this.isSeatGuideHidden
+      );
+    },
   },
   watch: {
+    "session.sessionId"() {
+      this.isSeatGuideHidden = false;
+      this.isQuickSeatPickerOpen = false;
+    },
+    "session.claimedSeat"(seat) {
+      if (seat >= 0) {
+        this.isQuickSeatPickerOpen = false;
+      }
+    },
     phaseBackgrounds: {
       handler(backgrounds) {
         this.preloadPhaseBackgrounds(backgrounds);
@@ -274,6 +336,20 @@ export default {
     },
     hideDeliveryBanner() {
       this.$store.commit("session/setDeliveryNoticeHidden", true);
+    },
+    hideSeatGuideBanner() {
+      this.isSeatGuideHidden = true;
+      this.isQuickSeatPickerOpen = false;
+    },
+    toggleQuickSeatPicker() {
+      this.isQuickSeatPickerOpen = !this.isQuickSeatPickerOpen;
+    },
+    quickClaimSeat(seatIndex) {
+      if (!this.session.isSpectator || !this.session.isStorytellerOnline) return;
+      const target = this.players[seatIndex];
+      if (!target || target.id) return;
+      this.$store.commit("session/claimSeat", seatIndex);
+      this.isQuickSeatPickerOpen = false;
     },
     async showInputModal({ inputType, inputModal, inputData }) {
       return new Promise((resolve, reject) => {
@@ -612,6 +688,91 @@ ul {
 
   &:hover {
     background: rgba(255, 196, 87, 0.28);
+  }
+}
+
+.seat-guide-banner {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 998;
+  width: min(520px, calc(100vw - 24px));
+  padding: 9px 14px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(110, 193, 255, 0.55);
+  border-radius: 8px;
+  background: rgba(12, 22, 34, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #e8f5ff;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.seat-guide-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.seat-guide-text {
+  font-weight: bold;
+  flex: 1;
+  min-width: 180px;
+}
+
+.seat-guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.seat-guide-btn {
+  padding: 4px 10px;
+  border: 1px solid rgba(110, 193, 255, 0.45);
+  border-radius: 6px;
+  background: rgba(110, 193, 255, 0.12);
+  color: #e8f5ff;
+  font-size: 0.78rem;
+  cursor: pointer;
+
+  &.primary {
+    border-color: rgba(110, 193, 255, 0.8);
+    background: rgba(45, 140, 240, 0.35);
+    font-weight: bold;
+  }
+
+  &:hover {
+    background: rgba(110, 193, 255, 0.28);
+  }
+}
+
+.seat-guide-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(110, 193, 255, 0.25);
+}
+
+.seat-pick-btn {
+  padding: 4px 10px;
+  border: 1px solid rgba(110, 193, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(45, 140, 240, 0.24);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: bold;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(45, 140, 240, 0.48);
   }
 }
 

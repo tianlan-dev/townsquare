@@ -24,6 +24,7 @@
           'vote-own': isOwnVoteVisible,
           'vote-self': canSelfVote,
           'vote-unknown': isVoteUnknown,
+          'vacant-seat-cta': isVacantSeatPromptActive,
         },
         player.role.team,
       ]"
@@ -123,6 +124,10 @@
           @click="nominatePlayer(player)"
           title="Nominate this player"
         />
+        <div v-if="isVacantSeatPromptActive" class="sit-prompt">
+          <font-awesome-icon icon="chair" />
+          <span>坐下</span>
+        </div>
         <div
           v-if="!player.id && !session.isSpectator && grimoire.isShowVacant"
           class="sitDown"
@@ -214,7 +219,11 @@
               : '离线（锁屏或断线，重连后将自动补发未收到的信息）'
           "
         ></span>
-        <span>{{ index + 1 }}.{{ player.name || "空座位" }}</span>
+        <span>{{
+          index + 1
+        }}.{{
+          player.name || (isVacantSeatPromptActive ? "点击坐下" : "空座位")
+        }}</span>
       </div>
 
       <transition name="fold">
@@ -560,6 +569,15 @@ export default {
         return false;
       return (this.session.onlinePlayerIds || []).includes(this.player.id);
     },
+    isVacantSeatPromptActive() {
+      return (
+        this.session.isSpectator &&
+        !!this.session.sessionId &&
+        this.session.isStorytellerOnline &&
+        this.session.claimedSeat === -1 &&
+        !this.player.id
+      );
+    },
   },
   data() {
     return {
@@ -633,7 +651,24 @@ export default {
         this.vote();
         return;
       }
+      if (this.isVacantSeatPromptActive) {
+        this.confirmAndClaimSeat();
+        return;
+      }
       this.clickSetRole();
+    },
+    async confirmAndClaimSeat() {
+      if (!this.isVacantSeatPromptActive) return;
+      const confirm = await this.showInputModal({
+        inputType: "confirm",
+        inputModal: "confirm",
+        inputData: {
+          name: [`确定要坐到 ${this.index + 1} 号位吗？`],
+        },
+      }).catch(() => null);
+      if (confirm === true && this.isVacantSeatPromptActive) {
+        this.claimSeat();
+      }
     },
     async showInputModal({ inputType, inputModal, inputData }) {
       return new Promise((resolve, reject) => {
@@ -743,6 +778,10 @@ export default {
       }
     },
     async checkOverTop(toggle = true) {
+      if (toggle && this.isVacantSeatPromptActive) {
+        this.confirmAndClaimSeat();
+        return;
+      }
       if (toggle) this.isMenuOpen = !this.isMenuOpen;
       if (!this.isMenuOpen) return;
       this.$emit("menu-open");
@@ -1168,6 +1207,46 @@ export default {
     padding-top: 100%;
   }
 }
+.player .overlay .sit-prompt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(12, 24, 38, 0.72);
+  border: 1px solid rgba(110, 193, 255, 0.65);
+  color: #e8f5ff;
+  font-size: 72%;
+  font-weight: bold;
+  line-height: 1.15;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  box-shadow: 0 0 10px rgba(45, 140, 240, 0.35);
+  z-index: 3;
+
+  svg {
+    position: static;
+    width: 1.15em;
+    height: 1.15em;
+    color: #7cc8ff;
+    pointer-events: none;
+  }
+}
+
+.player.vacant-seat-cta {
+  .token.seat-token {
+    box-shadow:
+      0 0 0 2px rgba(110, 193, 255, 0.65),
+      0 0 14px rgba(45, 140, 240, 0.4);
+  }
+
+  > .name {
+    border-color: rgba(110, 193, 255, 0.8);
+    color: #e8f5ff;
+  }
+}
+
 .player .overlay .sitDown {
   position: relative;
   text-align: left;
