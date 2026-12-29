@@ -3488,6 +3488,8 @@ class LiveLobby {
     this._store = store;
     this._heartbeatTimer = null;
     this._reconnectTimer = null;
+    this._resumeCheckTimer = null;
+    this._lastResumeCheckAt = 0;
     this._requestId = 0;
     this._requests = new Map();
     this._pings = {}; // map of player IDs to ping
@@ -3499,16 +3501,20 @@ class LiveLobby {
    */
   _open() {
     this.disconnect();
-    this._socket = new WebSocket(this._wss);
+    const socket = new WebSocket(this._wss);
+    this._socket = socket;
     if (this._socket === null) {
       this._store.commit("session/setReconnecting", true);
       this._reconnectTimer = setTimeout(() => this.connect(), 3 * 1000);
       return;
     }
-    this._socket.addEventListener("message", this._handleMessage.bind(this));
-    this._socket.onopen = this._onOpen.bind(this);
-    this._socket.onclose = (err) => {
+    socket.addEventListener("message", this._handleMessage.bind(this));
+    socket.onopen = this._onOpen.bind(this);
+    socket.onclose = (err) => {
+      if (this._socket !== socket) return;
       this._socket = null;
+      clearTimeout(this._resumeCheckTimer);
+      this._resumeCheckTimer = null;
       this._stopHeartbeat();
       if (err.code !== 1000) {
         // connection interrupted, reconnect after 3 seconds
@@ -3546,7 +3552,31 @@ class LiveLobby {
   }
 
   _onOpen() {
+    clearTimeout(this._resumeCheckTimer);
+    this._resumeCheckTimer = null;
     this._startHeartbeat();
+  }
+
+  verifyConnectionOnResume() {
+    if (window.location.pathname !== "/") return;
+    if (!this._socket || this._socket.readyState > 1) {
+      this.connect();
+      return;
+    }
+    if (this._socket.readyState === 0) return;
+    const now = Date.now();
+    if (now - this._lastResumeCheckAt < 1000) return;
+    this._lastResumeCheckAt = now;
+
+    const socket = this._socket;
+    clearTimeout(this._resumeCheckTimer);
+    this._send("refreshRooms");
+    this._resumeCheckTimer = setTimeout(() => {
+      this._resumeCheckTimer = null;
+      if (this._socket !== socket) return;
+      // 半开僵尸连接无响应，强制重连拉取最新房间列表
+      this.connect();
+    }, 2500);
   }
 
   _whenOpen() {
@@ -3635,6 +3665,8 @@ class LiveLobby {
   }
 
   _handleMessage({ data }) {
+    clearTimeout(this._resumeCheckTimer);
+    this._resumeCheckTimer = null;
     let command, params;
     try {
       [command, params] = JSON.parse(data);
@@ -3773,10 +3805,13 @@ class LiveLobby {
     this._store.commit("session/setPing", 0);
     this._store.commit("session/setReconnecting", false);
     clearTimeout(this._reconnectTimer);
+    clearTimeout(this._resumeCheckTimer);
+    this._resumeCheckTimer = null;
     this._stopHeartbeat();
     if (this._socket) {
-      this._socket.close(1000);
+      const socket = this._socket;
       this._socket = null;
+      socket.close(1000);
     }
   }
 
@@ -3942,17 +3977,13 @@ export default (store) => {
     if (document.visibilityState && document.visibilityState !== "visible") {
       return;
     }
-    if (
-      window.location.pathname === "/" &&
-      (!lobby._socket || lobby._socket.readyState > 1)
-    ) {
-      lobby.connect();
-    }
+    lobby.verifyConnectionOnResume();
     session.verifyConnectionOnResume();
     session.refreshSpectatorSession();
   };
   window.addEventListener("focus", handleResume);
   window.addEventListener("online", handleResume);
+  window.addEventListener("pageshow", handleResume);
   document.addEventListener("visibilitychange", handleResume);
 
   // listen to mutations
