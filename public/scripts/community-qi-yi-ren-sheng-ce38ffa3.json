@@ -227,7 +227,8 @@
     "reminders": [
       "邪恶角色互认"
     ],
-    "setup": false
+    "setup": false,
+    "affectsEvilInfo": true
   },
   {
     "id": "a5e6733d-210b-4559-d788",

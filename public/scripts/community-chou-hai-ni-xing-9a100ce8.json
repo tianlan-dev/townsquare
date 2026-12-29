@@ -245,7 +245,8 @@
     "reminders": [],
     "remindersGlobal": [],
     "team": "townsfolk",
-    "firstNight": 0
+    "firstNight": 0,
+    "affectsEvilInfo": true
   },
   {
     "ability": "说书人可以打破游戏规则。如果说书人被处决，善良阵营获胜，即使你已死亡。[无邪恶角色在场]",

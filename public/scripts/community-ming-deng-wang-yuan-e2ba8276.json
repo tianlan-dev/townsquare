@@ -179,7 +179,8 @@
     "team": "townsfolk",
     "ability": "你会得知一个不在场的爪牙角色。邪恶玩家以为你是爪牙，爪牙不知道恶魔是谁。你会被当作邪恶阵营和爪牙角色，即使你已死亡。",
     "firstNight": 18,
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "12_yz_cn_ggg",

@@ -317,7 +317,8 @@
     "otherNightReminder": "若巴虺死亡，当晚让他选择一名玩家，如果选中非人仙玩家，告知他变成了被选中玩家的角色和阵营，给他放置遗蜕标记，告知被选中的玩家变成了邪恶的巴虺。",
     "reminders": [
       "遗蜕"
-    ]
+    ],
+    "affectsEvilInfo": true
   },
   {
     "id": "cff4ce82-c14f-4bb4-a491-7c6cdda8333f",

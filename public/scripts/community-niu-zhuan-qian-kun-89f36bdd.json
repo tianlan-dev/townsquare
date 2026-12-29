@@ -159,7 +159,8 @@
     "reminders": [
       "邪恶角色互认"
     ],
-    "setup": false
+    "setup": false,
+    "affectsEvilInfo": true
   },
   {
     "id": "a05a7604-34b2-4508-bcb7-47cf3e1cd9ff",

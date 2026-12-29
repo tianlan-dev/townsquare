@@ -191,6 +191,7 @@ const customRole = {
   isCustom: true,
   imageAlt: "",
   isDisguised: false,
+  affectsEvilInfo: false,
 };
 
 export default new Vuex.Store({
@@ -620,8 +621,15 @@ export default new Vuex.Store({
           const existing =
             rolesJSONbyId.get(role.id) || state.roles.get(role.id);
           if (existing) {
-            return role.isDisguised && !existing.isDisguised
-              ? { ...existing, isDisguised: true }
+            const extraFlags = {};
+            if (role.isDisguised && !existing.isDisguised) {
+              extraFlags.isDisguised = true;
+            }
+            if (role.affectsEvilInfo && !existing.affectsEvilInfo) {
+              extraFlags.affectsEvilInfo = true;
+            }
+            return Object.keys(extraFlags).length
+              ? { ...existing, ...extraFlags }
               : existing;
           }
           return Object.assign({}, customRole, role);

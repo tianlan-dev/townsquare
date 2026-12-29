@@ -240,7 +240,8 @@
     "reminders": [],
     "remindersGlobal": [],
     "team": "townsfolk",
-    "firstNight": 0
+    "firstNight": 0,
+    "affectsEvilInfo": true
   },
   {
     "ability": "你可能会被当作邪恶阵营、爪牙角色或恶魔角色，即使你已死亡。",

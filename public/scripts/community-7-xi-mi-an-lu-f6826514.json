@@ -262,7 +262,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "affectsEvilInfo": true
   },
   {
     "ability": "当你在夜晚死亡时，一名存活的善良玩家会变成农夫。",

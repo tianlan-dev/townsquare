@@ -450,7 +450,8 @@
     "firstNightReminder": "如果岁在场，跳过邪恶方互认。",
     "otherNightReminder": "唤醒岁，让他攻击一名角色。",
     "firstNight": 2,
-    "otherNight": 26
+    "otherNight": 26,
+    "affectsEvilInfo": true
   },
   {
     "id": "567865124223_meta",

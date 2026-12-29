@@ -115,7 +115,8 @@
     "firstNightReminder": "",
     "otherNightReminder": "",
     "reminders": [],
-    "setup": false
+    "setup": false,
+    "affectsEvilInfo": true
   },
   {
     "id": "bianlian",

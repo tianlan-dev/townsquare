@@ -250,7 +250,8 @@
     "remindersGlobal": [],
     "team": "townsfolk",
     "firstNight": 4,
-    "GstoneID": "poppy_grower"
+    "GstoneID": "poppy_grower",
+    "affectsEvilInfo": true
   },
   {
     "firstNightReminder": "",

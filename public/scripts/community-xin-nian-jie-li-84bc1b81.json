@@ -283,7 +283,8 @@
     "name": "煤气灯人",
     "team": "minion",
     "ability": "会有一名镇民自以为是煤气灯人，且无法使用他自己的能力，即使你已死亡。如果你被处决，他重获他的能力。其他爪牙不会得知你，你不会得知其他爪牙。",
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "shoulderangel",

@@ -267,7 +267,8 @@
     "reminders": [
       "中毒"
     ],
-    "setup": true
+    "setup": true,
+    "affectsEvilInfo": true
   },
   {
     "id": "8_sheshecup",

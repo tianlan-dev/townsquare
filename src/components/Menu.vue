@@ -634,7 +634,7 @@ export default {
       "channels",
       "selectedEditions",
     ]),
-    ...mapState("players", ["players"]),
+    ...mapState("players", ["players", "fabled"]),
     ...mapGetters(["defaultPlayerAvatar", "phaseLabelByIndex"]),
     previousPhaseLabel() {
       if (this.grimoire.phaseIndex <= 0) return "已是首夜";
@@ -1132,6 +1132,28 @@ export default {
         "、",
       )} 的角色圆圈仍为认知覆盖角色，直接${actionLabel}可能会让玩家获知不该知道的信息。是否仍要继续？`;
     },
+    evilInfoAffectingLabels() {
+      const seatLabels = this.players
+        .map((player, index) => ({ player, seat: index + 1 }))
+        .filter(({ player }) => player.role && player.role.affectsEvilInfo)
+        .map(
+          ({ player, seat }) =>
+            `${seat}号位（${player.role.name}，${
+              player.isDead ? "已死亡" : "存活"
+            }）`,
+        );
+      const fabledLabels = (this.fabled || [])
+        .filter((role) => role && role.affectsEvilInfo)
+        .map((role) => `传奇角色（${role.name}）`);
+      return [...seatLabels, ...fabledLabels];
+    },
+    evilInfoAffectingWarningMessage(actionLabel) {
+      const targets = this.evilInfoAffectingLabels();
+      if (!targets.length) return "";
+      return `注意：检测到 ${targets.join(
+        "、",
+      )} 可能会阻止或改变邪恶阵营的相认信息，直接${actionLabel}可能会泄露不该知道的信息或遗漏伪装目标。是否仍要继续？`;
+    },
     async distributeRoles(confirm) {
       this.$nextTick(() => {
         document.getElementById("app").focus();
@@ -1324,14 +1346,15 @@ export default {
           break;
       }
 
-      const disguisedWarning = this.disguisedRolesWarningMessage(
-        "发送" + modeText,
-      );
+      const warnings = [
+        this.evilInfoAffectingWarningMessage("发送" + modeText),
+        this.disguisedRolesWarningMessage("发送" + modeText),
+      ].filter(Boolean);
       const confirm = await this.showInputModal({
         inputType: "confirm",
         inputModal: "confirm",
         inputData: {
-          name: [disguisedWarning || "确定要发送" + modeText + "？"],
+          name: warnings.length ? warnings : ["确定要发送" + modeText + "？"],
         },
       }).catch(() => {
         return null;

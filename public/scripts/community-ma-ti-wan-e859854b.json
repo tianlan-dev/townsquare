@@ -354,7 +354,8 @@
     "team": "demon",
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。你可以让被该能力杀死的爪牙改为变成寂嗣且你代替他死亡。爪牙和恶魔互相不认识。当你被唤醒时，死亡的邪恶玩家也会被唤醒。[+1爪牙，-1外来者]",
     "otherNight": 10,
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "10_matiwan",

@@ -360,7 +360,8 @@
     "reminders": [
       "瘟疫状态"
     ],
-    "setup": true
+    "setup": true,
+    "affectsEvilInfo": true
   },
   {
     "id": "25154dc5-d7b3-4281-8c5c-57a4aef0d68e",

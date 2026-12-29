@@ -97,7 +97,8 @@
     "ability": "每个夜晚*，你与恶魔交换角色和阵营。（但保留选择与状态）爪牙和恶魔互相不认识。如果你死亡，当晚他们会互相认识。",
     "firstNight": 3,
     "otherNight": 16,
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "7d",

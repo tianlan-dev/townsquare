@@ -121,7 +121,8 @@
     ],
     "setup": false,
     "ability": "爪牙和恶魔互相不认识。如果你死亡，当晚他们会互相认识。",
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "mayor0",

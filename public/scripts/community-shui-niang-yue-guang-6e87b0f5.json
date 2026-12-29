@@ -190,7 +190,8 @@
     "firstNightReminder": "",
     "otherNightReminder": "",
     "reminders": [],
-    "setup": false
+    "setup": false,
+    "affectsEvilInfo": true
   },
   {
     "id": "9cde5b54-135e-4e58-9c30-0f9b38d77b42",

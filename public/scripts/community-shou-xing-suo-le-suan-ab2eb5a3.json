@@ -301,7 +301,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "affectsEvilInfo": true
   },
   {
     "ability": "每个夜晚*，你要选择一名存活玩家：如果他是善良的，他死亡，并且当晚恶魔不会造成死亡。会有一名善良玩家始终被当作邪恶阵营。 ",

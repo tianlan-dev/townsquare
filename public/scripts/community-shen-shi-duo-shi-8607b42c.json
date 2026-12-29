@@ -20,7 +20,8 @@
     "name": "牛头人的礼盒",
     "team": "fabled",
     "ability": "邪恶方互相不认识。初始善良角色-1，邪恶爪牙+1。可选规则：邪恶方在使用能力时说书人可能会要求你更换选择。",
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "1_shenshiduodu",

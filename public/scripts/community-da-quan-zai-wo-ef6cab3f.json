@@ -190,7 +190,8 @@
     "reminders": [],
     "remindersGlobal": [],
     "team": "townsfolk",
-    "firstNight": 0
+    "firstNight": 0,
+    "affectsEvilInfo": true
   },
   {
     "ability": "当你首次被提名时，如果提名你的玩家是镇民，他立刻被处决。",

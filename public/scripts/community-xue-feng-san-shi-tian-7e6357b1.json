@@ -517,6 +517,7 @@
     "image": "/scripts/assets/community-xue-feng-san-shi-tian-7e6357b1/b84d817c2e0eef35cb2b39233869179c7b22470ceee44db7d28d38364c42b603.png",
     "id": "LengShanLaoRen_Duck",
     "flavor": "Duck_Town",
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   }
 ]

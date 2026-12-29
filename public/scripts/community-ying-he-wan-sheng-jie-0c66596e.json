@@ -253,7 +253,8 @@
     "remindersGlobal": [],
     "team": "townsfolk",
     "firstNight": 4,
-    "GstoneID": "magician"
+    "GstoneID": "magician",
+    "affectsEvilInfo": true
   },
   {
     "ability": "你以为你是一个恶魔，但其实你不是。恶魔知道你是疯子以及你在每个夜晚选择了哪些玩家。",

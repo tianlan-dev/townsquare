@@ -217,7 +217,8 @@
     "image": "/scripts/assets/community-tun-yun-tu-wu-adffcda5/aae48b7b43648ebedfe0a43a6784ee2a07241f04ccba3e2fcfc456c60aecd116.png",
     "id": "magiciancadffcda5",
     "edition": "custom",
-    "imageAlt": "magician"
+    "imageAlt": "magician",
+    "affectsEvilInfo": true
   },
   {
     "firstNightReminder": "",

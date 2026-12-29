@@ -205,7 +205,8 @@
     "reminders": [],
     "remindersGlobal": [],
     "team": "townsfolk",
-    "firstNight": 0
+    "firstNight": 0,
+    "affectsEvilInfo": true
   },
   {
     "ability": "如果恶魔杀死了国王，你会得知哪名玩家是恶魔。[+国王]",

@@ -251,7 +251,8 @@
     ],
     "remindersGlobal": [],
     "team": "townsfolk",
-    "firstNight": 4
+    "firstNight": 4,
+    "affectsEvilInfo": true
   },
   {
     "ability": "如果你在白天死亡，当晚你会得知一名善良玩家。如果你在夜晚死亡，当晚你会得知一名邪恶玩家。",

@@ -339,7 +339,8 @@
     ],
     "remindersGlobal": [],
     "team": "townsfolk",
-    "firstNight": 700
+    "firstNight": 700,
+    "affectsEvilInfo": true
   },
   {
     "ability": "当一名爪牙死于处决时，除了你和旅行者以外的所有其他玩家醉酒直到明天黄昏。",

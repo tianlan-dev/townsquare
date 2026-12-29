@@ -509,7 +509,8 @@
     ],
     "remindersGlobal": [],
     "team": "demon",
-    "firstNight": 4
+    "firstNight": 4,
+    "affectsEvilInfo": true
   },
   {
     "firstNightReminder": "",

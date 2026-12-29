@@ -202,7 +202,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "affectsEvilInfo": true
   },
   {
     "ability": "如果恶魔杀死了你，在当晚你会被唤醒并得知两名玩家，其中一名是杀死你的那个恶魔。",

@@ -228,7 +228,8 @@
     "remindersGlobal": [],
     "setup": false,
     "image": "/scripts/assets/community-zhong-ting-wan-ge-55952be7/5298e138e9adff00ab48f8246e674fbabdbc1ed5c82cf7436d3eba5554d3a9dc.png",
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "diyRole13",
@@ -471,7 +472,8 @@
     "remindersGlobal": [],
     "setup": false,
     "image": "/scripts/assets/community-zhong-ting-wan-ge-55952be7/a3ee6e7c686f309b3c2a3f0eeb5516886edf858a0ee2960e81db136781190048.png",
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "diyRole26",

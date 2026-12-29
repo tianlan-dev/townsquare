@@ -199,7 +199,8 @@
     "reminders": [
       "唤醒邪恶"
     ],
-    "setup": false
+    "setup": false,
+    "affectsEvilInfo": true
   },
   {
     "id": "chaojibianbianbian111",
@@ -465,7 +466,8 @@
     ],
     "setup": false,
     "edition": "custom",
-    "isDisguised": true
+    "isDisguised": true,
+    "affectsEvilInfo": true
   },
   {
     "ability": "使用灯神的相克规则，所有玩家都会知道其内容。",

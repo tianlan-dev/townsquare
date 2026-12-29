@@ -187,7 +187,8 @@
       "唤醒邪恶"
     ],
     "setup": false,
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "shouyaren_tpi",

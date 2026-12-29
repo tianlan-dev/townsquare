@@ -186,7 +186,8 @@
     ],
     "setup": false,
     "ability": "恶魔会以为你是爪牙。爪牙会以为你是恶魔。",
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "maojiang",

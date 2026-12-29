@@ -189,7 +189,8 @@
     "team": "outsider",
     "ability": "在你的首个夜晚，邪恶的镇民会知道你和恶魔，但他不知道谁是恶魔。你在夜晚不会死亡。(会有一名镇民转变为邪恶阵营)",
     "firstNight": 15,
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "pothead_ravenswoodhigh",

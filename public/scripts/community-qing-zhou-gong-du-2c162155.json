@@ -473,7 +473,8 @@
     "team": "demon",
     "firstNight": 0,
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。恶魔与爪牙互相不认识。当首次有爪牙死亡时，当晚他们会互相认识。[+1爪牙]",
-    "image": "/scripts/assets/community-qing-zhou-gong-du-2c162155/e3426b922d6bd3a2e7c4683dd69cb862a8d9b00d84cae16e2ff7c742d3e5e44e.png"
+    "image": "/scripts/assets/community-qing-zhou-gong-du-2c162155/e3426b922d6bd3a2e7c4683dd69cb862a8d9b00d84cae16e2ff7c742d3e5e44e.png",
+    "affectsEvilInfo": true
   },
   {
     "id": "tifeng11zhishou11111111",

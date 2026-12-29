@@ -406,7 +406,8 @@
     "remindersGlobal": [],
     "team": "demon",
     "firstNight": 0,
-    "image": "/scripts/assets/community-feng-ya-ji-cf3cd9ba/9d7dc08674e377da254a9f04c77bb64af9a9a0333812a0f314839ac672f23f17.png"
+    "image": "/scripts/assets/community-feng-ya-ji-cf3cd9ba/9d7dc08674e377da254a9f04c77bb64af9a9a0333812a0f314839ac672f23f17.png",
+    "affectsEvilInfo": true
   },
   {
     "firstNightReminder": "",

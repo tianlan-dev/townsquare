@@ -32,7 +32,8 @@
     "flavor": "你是个大人物，不会赖账吧。",
     "firstNight": 12,
     "otherNight": 2,
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "25_a_bad_example",
@@ -296,7 +297,8 @@
     "ability": "在你的首个夜晚，你和其他除旅行者外的邪恶玩家会得知一个不在场的镇民角色，你拥有该角色能力。你与其他邪恶玩家互相不认识。会有一名镇民认为他是噩兆双子，且每局游戏可能被当做邪恶的噩兆双子一次。",
     "flavor": "一群不知服从的叛徒，你们都是一丘之貉。",
     "firstNight": 11,
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "50_a_bad_example",

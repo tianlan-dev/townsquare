@@ -420,7 +420,8 @@
     "ability": "你初始与邪恶阵营互相不认识。在一名爪牙或恶魔首次提名你的当晚，他会得知此信息且当晚他的能力可以生效两次。[+1外来者]",
     "image": "/scripts/assets/community-gu-dao-jiu-wen-08b86846/5ea76e40cbdd40e0c4eb07f3a66b2b3373ff5f3da2d9c2bd3e8eccdd152c18ef.png",
     "flavor": "Duck",
-    "setup": true
+    "setup": true,
+    "affectsEvilInfo": true
   },
   {
     "firstNightReminder": "",

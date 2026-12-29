@@ -221,7 +221,8 @@
     ],
     "remindersGlobal": [],
     "team": "townsfolk",
-    "firstNight": 700
+    "firstNight": 700,
+    "affectsEvilInfo": true
   },
   {
     "image": "/scripts/assets/community-xin-shi-jie-33d3284f/f86410fee92f3e0f8169d061fb32a43dec466ea867ff6b180cf98e88d072fa9e.webp",

@@ -254,7 +254,8 @@
     "team": "outsider",
     "ability": "你不会醉酒或中毒。有一名恶魔中毒且与爪牙互相不认识。[+1恶魔，-1爪牙]",
     "firstNight": 11,
-    "edition": "custom"
+    "edition": "custom",
+    "affectsEvilInfo": true
   },
   {
     "id": "18_shangsuofangjian",

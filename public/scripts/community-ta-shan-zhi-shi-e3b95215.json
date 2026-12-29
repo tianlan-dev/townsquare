@@ -182,7 +182,8 @@
     "reminders": [
       "唤醒邪恶"
     ],
-    "setup": false
+    "setup": false,
+    "affectsEvilInfo": true
   },
   {
     "id": "wofuhuolawoshijiangbu111",

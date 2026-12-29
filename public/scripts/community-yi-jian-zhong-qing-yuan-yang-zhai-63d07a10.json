@@ -500,7 +500,8 @@
       "限一次"
     ],
     "setup": true,
-    "isDisguised": true
+    "isDisguised": true,
+    "affectsEvilInfo": true
   },
   {
     "id": "yuanyang22",

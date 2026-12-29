@@ -411,7 +411,8 @@
       "猜测正确",
       "巫术爆发"
     ],
-    "setup": true
+    "setup": true,
+    "affectsEvilInfo": true
   },
   {
     "id": "60231_meta",

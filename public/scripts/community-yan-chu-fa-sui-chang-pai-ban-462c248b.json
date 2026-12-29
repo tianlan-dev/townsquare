@@ -256,7 +256,8 @@
     "remindersGlobal": [],
     "team": "townsfolk",
     "firstNight": 4,
-    "GstoneID": "poppy_grower"
+    "GstoneID": "poppy_grower",
+    "affectsEvilInfo": true
   },
   {
     "ability": "如果已死亡玩家中没有邪恶玩家，你只会死于处决。",

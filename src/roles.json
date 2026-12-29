@@ -1668,7 +1668,8 @@
     "ability": "爪牙和恶魔互相不认识。如果你死亡，当晚他们会互相认识。",
     "firstNight": 12,
     "otherNight": 12,
-    "edition": "exp"
+    "edition": "exp",
+    "affectsEvilInfo": true
   },
   {
     "id": "cannibal",
@@ -1696,7 +1697,8 @@
     "ability": "恶魔会以为你是爪牙。爪牙会以为你是恶魔。",
     "firstNight": 14,
     "otherNight": 0,
-    "edition": "exp"
+    "edition": "exp",
+    "affectsEvilInfo": true
   },
   {
     "id": "atheist",
@@ -2826,7 +2828,8 @@
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。当你将要死亡时，改为一名存活且具有能力的爪牙失去能力。你不会得知恶魔信息。",
     "firstNight": 20,
     "otherNight": 70,
-    "edition": "hdcs"
+    "edition": "hdcs",
+    "affectsEvilInfo": true
   },
   {
     "id": "jiaohuazi",
