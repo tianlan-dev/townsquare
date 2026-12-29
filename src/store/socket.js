@@ -929,23 +929,18 @@ class LiveSession {
    */
   checkAllowJoin(force = false) {
     if (!force && this._store.state.session.isJoinAllowed === true) return;
+    const socket = this._socket;
     clearTimeout(this._store.state.session.joinTimeout);
     this._request("checkAllowJoin", this._store.state.session.playerId);
-    this._store.state.session.joinTimeout = setTimeout(async () => {
+    this._store.state.session.joinTimeout = setTimeout(() => {
+      if (this._socket !== socket) return;
       if (this._store.state.session.isJoinAllowed === null) {
-        await this.showInputModal({
-          inputType: "alert",
-          inputModal: "text",
-          inputData: {
-            name: ["连接失败，请重新进入房间！"],
-          },
-        }).catch(() => {
-          return null;
-        });
-        this._store.commit("session/setSessionId", "");
-        this._store.commit("session/setSpectator", false);
+        this._store.commit("session/setReconnecting", true);
+        if (socket && socket.readyState <= 1) {
+          socket.close(4003, "Join check timeout");
+        }
       }
-    }, 1000);
+    }, 8000);
   }
 
   /**
@@ -953,7 +948,7 @@ class LiveSession {
    */
   async _handleAllowJoin(allow) {
     if (this._store.state.session.isJoinAllowed === true) return;
-    clearInterval(this._store.state.session.joinTimeout);
+    clearTimeout(this._store.state.session.joinTimeout);
     this._store.state.session.joinTimeout = null;
     const result =
       typeof allow === "object" && allow !== null
@@ -1022,15 +1017,18 @@ class LiveSession {
       password = input[0] || "";
       this._store.commit("session/setPendingJoinPassword", password);
     }
+    const socket = this._socket;
     this._sendDirect("host", "joinCheck", {
       playerId: this._store.state.session.playerId,
       password,
     });
     clearTimeout(this._passwordTimer);
     this._passwordTimer = setTimeout(async () => {
-      this._resetPendingJoin();
+      if (this._socket !== socket) return;
+      this._passwordTimer = null;
+      this._store.commit("session/setStorytellerOnline", false);
       await this._showStorytellerOfflineModal();
-    }, 3000);
+    }, 10000);
   }
 
   _handlePasswordCheck(params = {}) {
