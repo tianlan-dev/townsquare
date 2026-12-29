@@ -29,6 +29,8 @@ class LiveSession {
     this._isAuthenticated = false;
     this._isJoinValidated = false;
     this._lastStateRequestAt = 0;
+    this._handledDeliveryIds = new Set();
+    this._pendingBatch = null;
     this._hostHeartbeatTimer = null;
     this._passwordTimer = null;
     this._pendingJoinHasPassword = false;
@@ -143,6 +145,71 @@ class LiveSession {
     } else {
       this._send(command, params, feedback);
     }
+  }
+
+  _sendReliableDirect(playerId, command, params, kind) {
+    if (!playerId) return;
+    this._send("direct", {
+      [playerId]: [
+        command,
+        params,
+        {
+          reliable: true,
+          kind,
+          clearInfoVersion: this._store.state.session.clearInfoVersion,
+        },
+      ],
+    });
+  }
+
+  _trackDeliveryBatch(targetIds = [], label = "") {
+    if (this._isSpectator) return;
+    const hostId = this._store.state.session.playerId;
+    const uniqueTargets = [
+      ...new Set(targetIds.filter((id) => id && id !== hostId)),
+    ];
+    if (!uniqueTargets.length) return;
+    this._pendingBatch = {
+      targets: new Set(uniqueTargets),
+      total: uniqueTargets.length,
+      label: label || "信息",
+    };
+    this._store.commit("session/setDeliveryNoticeHidden", false);
+  }
+
+  _handleDeliveryStatus({ pending = [] } = {}) {
+    if (this._isSpectator) return;
+    const normalizedPending = Array.isArray(pending) ? pending : [];
+    this._store.commit("session/setPendingDeliveries", normalizedPending);
+    if (!this._pendingBatch) return;
+    const pendingIds = new Set(normalizedPending.map((item) => item.playerId));
+    const hasUnacked = Array.from(this._pendingBatch.targets).some((id) =>
+      pendingIds.has(id),
+    );
+    if (!hasUnacked) {
+      const { label, total } = this._pendingBatch;
+      this._pendingBatch = null;
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      this._store.commit("addNotification", {
+        id,
+        text: `${label}已全部送达（${total}/${total}）`,
+      });
+      setTimeout(() => this._store.commit("removeNotification", id), 3000);
+    }
+  }
+
+  _handleDeliver({ deliveryId, command, params, clearInfoVersion } = {}) {
+    if (!this._isSpectator || !deliveryId || !command) return;
+    if (!this._handledDeliveryIds.has(deliveryId)) {
+      this._syncClearInfoVersion(clearInfoVersion);
+      this._dispatchCommand(command, params);
+      this._handledDeliveryIds.add(deliveryId);
+      if (this._handledDeliveryIds.size > 500) {
+        const oldest = this._handledDeliveryIds.values().next().value;
+        this._handledDeliveryIds.delete(oldest);
+      }
+    }
+    this._send("deliveryAck", [deliveryId]);
   }
 
   /**
@@ -381,7 +448,22 @@ class LiveSession {
     } catch (err) {
       return;
     }
+    this._dispatchCommand(command, params);
+  }
+
+  _dispatchCommand(command, params) {
     switch (command) {
+      case "deliver":
+        this._handleDeliver(params);
+        break;
+      case "onlinePlayers":
+        if (!this._isSpectator && Array.isArray(params)) {
+          this._store.commit("session/setOnlinePlayerIds", params);
+        }
+        break;
+      case "deliveryStatus":
+        this._handleDeliveryStatus(params);
+        break;
       case "alertPopup":
         this._alertPopup(params);
         break;
@@ -706,6 +788,8 @@ class LiveSession {
     if (shouldReset) {
       this._isJoinValidated = false;
       this._lastStateRequestAt = 0;
+      this._handledDeliveryIds.clear();
+      this._pendingBatch = null;
     }
     if (this._store.state.session.isClosingRoom) {
       this._store.commit("session/setClosingRoom", false);
@@ -1946,7 +2030,7 @@ class LiveSession {
     if (this._isSpectator) return;
     if (!player || !player.id || player.id === "host") return;
     this.clearUploadedAvatar(player.id);
-    this._sendDirect(player.id, "useDefaultAvatar");
+    this._sendReliableDirect(player.id, "useDefaultAvatar", null, "avatar");
   }
 
   async _useDefaultAvatar() {
@@ -2132,12 +2216,29 @@ class LiveSession {
         message[player.id] = [
           "player",
           { index, property: "role", value: player.role.id, clearInfoVersion },
+          { reliable: true, kind: "role", clearInfoVersion },
         ];
       }
     });
-    if (Object.keys(message).length) {
+    const targetIds = Object.keys(message);
+    if (targetIds.length) {
+      this._trackDeliveryBatch(targetIds, "角色");
       this._send("direct", message);
     }
+  }
+
+  distributeSeatRole({ index } = {}) {
+    if (this._isSpectator) return;
+    const player = this._store.state.players.players[index];
+    if (!player || !player.id || !player.role || !player.role.id) return;
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
+    this._trackDeliveryBatch([player.id], "角色");
+    this._sendReliableDirect(
+      player.id,
+      "player",
+      { index, property: "role", value: player.role.id, clearInfoVersion },
+      "role",
+    );
   }
 
   /**
@@ -2161,10 +2262,13 @@ class LiveSession {
                 : player.role.team + "s",
             clearInfoVersion,
           }, //角色类型图标均有s后缀
+          { reliable: true, kind: "type", clearInfoVersion },
         ];
       }
     });
-    if (Object.keys(message).length) {
+    const targetIds = Object.keys(message);
+    if (targetIds.length) {
+      this._trackDeliveryBatch(targetIds, "角色类型");
       this._send("direct", message);
     }
   }
@@ -2181,12 +2285,18 @@ class LiveSession {
     if (!source || !source.role || !source.role.team) return;
     if (!target || !target.id || target.id === "host") return;
 
-    this._sendDirect(target.id, "player", {
-      index: sourceIndex,
-      property: "role",
-      value: this._roleTypeValue(source.role),
-      clearInfoVersion: this._store.state.session.clearInfoVersion,
-    });
+    this._trackDeliveryBatch([target.id], "阵营信息");
+    this._sendReliableDirect(
+      target.id,
+      "player",
+      {
+        index: sourceIndex,
+        property: "role",
+        value: this._roleTypeValue(source.role),
+        clearInfoVersion: this._store.state.session.clearInfoVersion,
+      },
+      "type",
+    );
   }
 
   /**
@@ -2199,7 +2309,9 @@ class LiveSession {
 
     const clearInfoVersion = this._store.state.session.clearInfoVersion;
     const players = this._store.state.players.players;
-    const sendTypeInfo = (
+    const deliveries = [];
+    const targetIds = new Set();
+    const collectTypeInfo = (
       recipientTeam,
       revealedTeam,
       { excludeRecipient = false } = {},
@@ -2221,23 +2333,39 @@ class LiveSession {
       recipients.forEach(({ player: recipient, index: recipientIndex }) => {
         revealedPlayers.forEach(({ index }) => {
           if (excludeRecipient && index === recipientIndex) return;
-          this._sendDirect(recipient.id, "player", {
+          targetIds.add(recipient.id);
+          deliveries.push({
+            recipientId: recipient.id,
             index,
-            property: "role",
             value: revealedTeam + "s",
-            clearInfoVersion,
           });
         });
       });
     };
 
     if (mode === "demonsToMinions" || mode === "both") {
-      sendTypeInfo("minion", "demon");
-      sendTypeInfo("minion", "minion", { excludeRecipient: true });
+      collectTypeInfo("minion", "demon");
+      collectTypeInfo("minion", "minion", { excludeRecipient: true });
     }
     if (mode === "minionsToDemons" || mode === "both") {
-      sendTypeInfo("demon", "minion");
+      collectTypeInfo("demon", "minion");
     }
+    if (!deliveries.length) return;
+
+    this._trackDeliveryBatch(Array.from(targetIds), "阵营信息");
+    deliveries.forEach(({ recipientId, index, value }) => {
+      this._sendReliableDirect(
+        recipientId,
+        "player",
+        {
+          index,
+          property: "role",
+          value,
+          clearInfoVersion,
+        },
+        "evilInfo",
+      );
+    });
   }
 
   /**
@@ -2248,21 +2376,40 @@ class LiveSession {
    * @param seatNum is the seat number being sent a bluffs
    * @param playerId is the playerId being sent a bluffs, may or may not be seated.
    */
-  distributeBluffs({ all, role, seatNum, playerId }) {
+  distributeBluffs({ all, role, seatNum, playerId, trackBatch = true }) {
     if (this._isSpectator) return;
     if (!all && !seatNum && !playerId && !role) return;
 
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
     if (all) {
       this._send("bluff", this._store.state.players.bluffs);
       return;
     }
     if (playerId) {
-      this._sendDirect(playerId, "bluff", this._store.state.players.bluffs);
+      if (this._store.state.session.isReview) {
+        this._sendDirect(playerId, "bluff", this._store.state.players.bluffs);
+        return;
+      }
+      if (trackBatch) this._trackDeliveryBatch([playerId], "伪装身份");
+      this._sendReliableDirect(
+        playerId,
+        "bluff",
+        this._store.state.players.bluffs,
+        "bluff",
+      );
       return;
     }
     if (seatNum) {
-      playerId = this._store.state.players.players[seatNum - 1].id;
-      this._sendDirect(playerId, "bluff", this._store.state.players.bluffs);
+      const targetPlayer = this._store.state.players.players[seatNum - 1];
+      playerId = targetPlayer && targetPlayer.id;
+      if (!playerId) return;
+      if (trackBatch) this._trackDeliveryBatch([playerId], "伪装身份");
+      this._sendReliableDirect(
+        playerId,
+        "bluff",
+        this._store.state.players.bluffs,
+        "bluff",
+      );
       return;
     }
 
@@ -2299,10 +2446,16 @@ class LiveSession {
           player.role.id != role
         )
           return;
-        message[player.id] = ["bluff", this._store.state.players.bluffs];
+        message[player.id] = [
+          "bluff",
+          this._store.state.players.bluffs,
+          { reliable: true, kind: "bluff", clearInfoVersion },
+        ];
       }
     });
-    if (Object.keys(message).length) {
+    const targetIds = Object.keys(message);
+    if (targetIds.length) {
+      if (trackBatch) this._trackDeliveryBatch(targetIds, "伪装身份");
       this._send("direct", message);
     }
   }
@@ -2361,10 +2514,21 @@ class LiveSession {
       });
       if (Object.keys(message.roles).length) {
         if (all) this._send("grimoire", message);
-        if (playerId) this._sendDirect(playerId, "grimoire", message);
+        if (playerId) {
+          if (this._store.state.session.isReview) {
+            this._sendDirect(playerId, "grimoire", message);
+          } else {
+            this._trackDeliveryBatch([playerId], "魔典");
+            this._sendReliableDirect(playerId, "grimoire", message, "grimoire");
+          }
+        }
         if (seatNum) {
-          playerId = this._store.state.players.players[seatNum - 1].id;
-          this._sendDirect(playerId, "grimoire", message);
+          const targetPlayer = this._store.state.players.players[seatNum - 1];
+          playerId = targetPlayer && targetPlayer.id;
+          if (playerId) {
+            this._trackDeliveryBatch([playerId], "魔典");
+            this._sendReliableDirect(playerId, "grimoire", message, "grimoire");
+          }
         }
       }
     } else {
@@ -2374,6 +2538,7 @@ class LiveSession {
           message[player.id] = [
             "grimoire",
             { clearInfoVersion, roles: [], reminders: [] },
+            { reliable: true, kind: "grimoire", clearInfoVersion },
           ];
           this._store.state.players.players.forEach((player2, index) => {
             message[player.id][1].roles.push([
@@ -2387,13 +2552,21 @@ class LiveSession {
           });
         }
       });
-      if (Object.keys(message).length) {
+      const targetIds = Object.keys(message);
+      if (targetIds.length) {
+        this._trackDeliveryBatch(targetIds, "魔典");
         this._send("direct", message);
       }
     }
 
     // send bluffs
-    this.distributeBluffs({ all, role, seatNum, playerId });
+    this.distributeBluffs({
+      all,
+      role,
+      seatNum,
+      playerId,
+      trackBatch: false,
+    });
   }
 
   /**
@@ -3454,6 +3627,11 @@ export default (store) => {
       case "session/distributeRoles":
         if (payload && !state.session.isReview) {
           session.distributeRoles();
+        }
+        break;
+      case "session/distributeSeatRole":
+        if (payload && payload.val && !state.session.isReview) {
+          session.distributeSeatRole(payload);
         }
         break;
       case "session/distributeTypes":

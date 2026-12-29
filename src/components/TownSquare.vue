@@ -413,6 +413,59 @@ export default {
       this.$store.commit("session/requestDefaultAvatar", player);
       this.activePlayerMenu = -1;
     },
+    async sendSeatRole(playerIndex) {
+      if (this.session.isSpectator || this.session.isReview) return;
+      const targetPlayer = this.players[playerIndex];
+      if (!targetPlayer || !targetPlayer.id || targetPlayer.id === "host") {
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: ["该座位没有玩家，无法发送角色。"],
+          },
+        }).catch(() => null);
+        return;
+      }
+      if (!targetPlayer.role || !targetPlayer.role.id) {
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: ["该座位还没有分配角色，无法发送。"],
+          },
+        }).catch(() => null);
+        return;
+      }
+
+      const seatLabel = `${playerIndex + 1}号位（${
+        targetPlayer.name || "未命名"
+      }）`;
+      const message = targetPlayer.role.isDisguised
+        ? `注意：${playerIndex + 1}号位（${
+            targetPlayer.role.name
+          }） 的角色圆圈仍为认知覆盖角色，直接发送角色可能会让玩家获知不该知道的信息。是否仍要单独发送给 ${seatLabel}？`
+        : `确定要向 ${seatLabel} 单独发送角色吗？`;
+      const confirm = await this.showInputModal({
+        inputType: "confirm",
+        inputModal: "confirm",
+        inputData: {
+          name: [message],
+        },
+      }).catch(() => null);
+      if (confirm !== true) return;
+
+      this.$store.commit("session/distributeSeatRole", {
+        val: true,
+        index: playerIndex,
+      });
+      setTimeout(
+        (() => {
+          this.$store.commit("session/distributeSeatRole", { val: false });
+        }).bind(this),
+        2000,
+      );
+      this.activePlayerMenu = -1;
+    },
     async sendSeatTypeInfo(playerIndex) {
       if (this.session.isSpectator) return;
       const sourcePlayer = this.players[playerIndex];

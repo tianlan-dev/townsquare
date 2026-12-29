@@ -346,6 +346,9 @@ export default new Vuex.Store({
       commit("session/clearVoteHistory", []);
       commit("session/endStorytelling");
       commit("session/setClearInfoVersion", 0);
+      commit("session/setOnlinePlayerIds", []);
+      commit("session/setPendingDeliveries", []);
+      commit("session/setDeliveryNoticeHidden", false);
       commit("session/setPlayerVotes", 1);
       commit("session/setSecretVote", false);
       commit("session/setIsReview", false);

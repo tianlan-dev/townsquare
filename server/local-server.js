@@ -285,6 +285,15 @@ const LOBBY_MAX_PAYLOAD_BYTES = envPositiveInteger(
 const INVALID_MESSAGE_LIMIT = envPositiveInteger("INVALID_MESSAGE_LIMIT", 5);
 const RATE_LIMIT_STRIKE_LIMIT = 3;
 const MAX_SEAT_INDEX = 30;
+const MAX_PENDING_DELIVERIES_PER_PLAYER = 50;
+const VALID_DELIVERY_KINDS = new Set([
+  "role",
+  "type",
+  "evilInfo",
+  "bluff",
+  "grimoire",
+  "avatar",
+]);
 const MAX_PRONOUNS_CHARS = 40;
 const MAX_PASSWORD_CHARS = 128;
 const MAX_AVATAR_BYTES = envPositiveInteger("MAX_AVATAR_BYTES", 256 * 1024);
@@ -749,6 +758,8 @@ function createRoomRecord(roomCode, storyteller, params = {}) {
     members: new Map([[storyteller.playerId, storyteller.name || "说书人"]]),
     announcedMembers: new Set(),
     pendingSeatVacates: new Map(),
+    pendingDeliveries: new Map(),
+    deliverySeq: 0,
     createdAt: now(),
     lastHostHeartbeat: now(),
     isStorytelling: false,
@@ -1249,6 +1260,9 @@ function unregisterPresence(room, socket, name) {
     player.roomRole = "none";
     player.seat = null;
   }
+  if (room.pendingDeliveries && room.pendingDeliveries.delete(playerId)) {
+    sendHostDeliveryStatus(room);
+  }
   if (isHostOnline(room)) {
     send(room.host, "claim", [-1, playerId, playerName, ""]);
     send(room.host, "bye", playerId);
@@ -1381,6 +1395,7 @@ function closeRoomAndUnbindMembers(room, reason = "房间已被说书人解散�
   closeRoomClients(room, reason);
   room.members.clear();
   room.announcedMembers.clear();
+  if (room.pendingDeliveries) room.pendingDeliveries.clear();
   room.host = null;
   rooms.delete(channel);
   markRoomCodeCleaned(channel);
@@ -1421,6 +1436,9 @@ function removePlayerFromCurrentRoom(player, reason = "玩家已离开房间") {
   room.members.delete(player.playerId);
   room.announcedMembers.delete(player.playerId);
   room.clients.delete(player.playerId);
+  if (room.pendingDeliveries) room.pendingDeliveries.delete(player.playerId);
+  sendHostOnlinePlayers(room);
+  sendHostDeliveryStatus(room);
   announcePresence(room, { playerId: player.playerId }, "leave", playerName);
   player.currentRoomId = "";
   player.roomRole = "none";
@@ -1566,26 +1584,174 @@ function handleUpload(socket, params) {
   send(socket, "avatarReceived", `${filename}?v=${Date.now()}`);
 }
 
+function onlinePlayerIdsForRoom(room) {
+  if (!room) return [];
+  const online = [];
+  room.clients.forEach((socket, playerId) => {
+    if (socket && socket.readyState === WebSocket.OPEN) {
+      online.push(playerId);
+    }
+  });
+  return online;
+}
+
+function sendHostOnlinePlayers(room) {
+  if (!isHostOnline(room)) return;
+  send(room.host, "onlinePlayers", onlinePlayerIdsForRoom(room));
+}
+
+function deliveryStatusPayload(room) {
+  const pending = [];
+  if (!room || !room.pendingDeliveries) return { pending };
+  room.pendingDeliveries.forEach((entries, playerId) => {
+    if (!Array.isArray(entries) || !entries.length) return;
+    const kinds = [];
+    entries.forEach((entry) => {
+      if (entry.kind && !kinds.includes(entry.kind)) {
+        kinds.push(entry.kind);
+      }
+    });
+    pending.push({
+      playerId,
+      kinds,
+      count: entries.length,
+    });
+  });
+  return { pending };
+}
+
+function sendHostDeliveryStatus(room) {
+  if (!isHostOnline(room)) return;
+  send(room.host, "deliveryStatus", deliveryStatusPayload(room));
+}
+
+function enqueuePendingDelivery(room, targetId, command, params, meta = {}) {
+  if (!room || !room.pendingDeliveries || !targetId) return null;
+  const kind = VALID_DELIVERY_KINDS.has(meta.kind) ? meta.kind : "";
+  const clearInfoVersion = Number(meta.clearInfoVersion);
+  const deliveryId = `d${++room.deliverySeq}`;
+  const entry = {
+    deliveryId,
+    command,
+    params,
+    kind,
+    clearInfoVersion:
+      Number.isInteger(clearInfoVersion) && clearInfoVersion > 0
+        ? clearInfoVersion
+        : 0,
+    createdAt: now(),
+  };
+  let queue = room.pendingDeliveries.get(targetId);
+  if (!queue) {
+    queue = [];
+    room.pendingDeliveries.set(targetId, queue);
+  }
+  queue.push(entry);
+  if (queue.length > MAX_PENDING_DELIVERIES_PER_PLAYER) {
+    queue.splice(0, queue.length - MAX_PENDING_DELIVERIES_PER_PLAYER);
+  }
+  return entry;
+}
+
+function flushPendingDeliveries(room, playerId, socket) {
+  if (!room || !room.pendingDeliveries || !playerId) return;
+  const targetSocket = socket || room.clients.get(playerId);
+  if (!targetSocket || targetSocket.readyState !== WebSocket.OPEN) return;
+  const queue = room.pendingDeliveries.get(playerId);
+  if (!Array.isArray(queue) || !queue.length) return;
+  queue.forEach((entry) => {
+    send(targetSocket, "deliver", {
+      deliveryId: entry.deliveryId,
+      command: entry.command,
+      params: entry.params,
+      clearInfoVersion: entry.clearInfoVersion,
+    });
+  });
+}
+
+function acknowledgeDeliveries(room, playerId, rawIds) {
+  if (!room || !room.pendingDeliveries || !playerId) return;
+  const queue = room.pendingDeliveries.get(playerId);
+  if (!Array.isArray(queue) || !queue.length) return;
+  const idList = Array.isArray(rawIds) ? rawIds : [rawIds];
+  const ackSet = new Set(
+    idList
+      .slice(0, MAX_PENDING_DELIVERIES_PER_PLAYER)
+      .filter((id) => typeof id === "string" && id.length > 0 && id.length <= 64),
+  );
+  if (!ackSet.size) return;
+  const remaining = queue.filter((entry) => !ackSet.has(entry.deliveryId));
+  if (remaining.length === queue.length) return;
+  if (remaining.length) {
+    room.pendingDeliveries.set(playerId, remaining);
+  } else {
+    room.pendingDeliveries.delete(playerId);
+  }
+  sendHostDeliveryStatus(room);
+}
+
 function routeDirect(room, sender, messages, feedback = false) {
   if (!room) return;
   if (!messages || typeof messages !== "object") return;
+  let deliveryStatusChanged = false;
   Object.entries(messages).forEach(([target, payload]) => {
     if (!Array.isArray(payload)) return;
     const command = payload[0];
     if (!isAllowedDirectCommand(sender, target, command)) return;
     let params = payload[1];
+    const meta =
+      payload[2] && typeof payload[2] === "object" && !Array.isArray(payload[2])
+        ? payload[2]
+        : null;
     if (sender.isHost) {
       params = sanitizeHostPayload(command, params);
       syncSeatsFromHostCommand(room, command, params);
+      if (command === "clearPlayerInfo") {
+        if (room.pendingDeliveries && room.pendingDeliveries.size > 0) {
+          room.pendingDeliveries.clear();
+          deliveryStatusChanged = true;
+        }
+      }
+      if (meta && meta.reliable === true && room.members.has(target)) {
+        const entry = enqueuePendingDelivery(
+          room,
+          target,
+          command,
+          params,
+          meta,
+        );
+        deliveryStatusChanged = true;
+        const socket = room.clients.get(target);
+        if (entry && socket && socket.readyState === WebSocket.OPEN) {
+          send(
+            socket,
+            "deliver",
+            {
+              deliveryId: entry.deliveryId,
+              command: entry.command,
+              params: entry.params,
+              clearInfoVersion: entry.clearInfoVersion,
+            },
+            feedback,
+          );
+        }
+        return;
+      }
     } else {
       params = normalizePlayerDirectPayload(room, sender, command, params);
       if (params === INVALID_PAYLOAD) return;
+      if (command === "getGamestate") {
+        flushPendingDeliveries(room, sender.playerId, sender);
+      }
     }
     const socket = target === "host" ? room.host : room.clients.get(target);
     if (socket && socket.readyState === WebSocket.OPEN) {
       send(socket, command, params, feedback);
     }
   });
+  if (deliveryStatusChanged) {
+    sendHostDeliveryStatus(room);
+  }
 }
 
 function handleRequest(room, socket, requests) {
@@ -1624,6 +1790,8 @@ function handleRequest(room, socket, requests) {
       }
       if (wasNewRoom) addRoomToLobby(room.channel);
       else broadcastLobby("setRoomDetails", activeRoomDetails());
+      sendHostOnlinePlayers(room);
+      sendHostDeliveryStatus(room);
     }
     send(socket, "allowHost", allowed);
   }
@@ -1802,6 +1970,11 @@ function handleSessionMessage(socket, raw) {
     case "direct":
       routeDirect(room, socket, params, feedback);
       break;
+    case "deliveryAck":
+      if (isSocketRoomMember(socket) && !socket.isHost) {
+        acknowledgeDeliveries(room, socket.playerId, params);
+      }
+      break;
     case "uploadFile":
       if (isSocketRoomMember(socket)) handleUpload(socket, params);
       break;
@@ -1882,12 +2055,19 @@ function handleSessionAuth(socket, params = {}) {
     broadcastLobby("setRoomDetails", activeRoomDetails());
   } else {
     room.clients.set(player.playerId, socket);
+    sendHostOnlinePlayers(room);
   }
 
   send(socket, "sessionAuthResult", {
     ok: true,
     role: wantsHost ? "storyteller" : "player",
   });
+  if (wantsHost) {
+    sendHostOnlinePlayers(room);
+    sendHostDeliveryStatus(room);
+  } else {
+    flushPendingDeliveries(room, player.playerId, socket);
+  }
 }
 
 function attachSession(socket, pathname) {
@@ -1937,7 +2117,10 @@ function attachSession(socket, pathname) {
     const activeRoom = socket.room;
     if (!activeRoom) return;
     const wasCurrentClient = activeRoom.clients.get(playerId) === socket;
-    if (wasCurrentClient) activeRoom.clients.delete(playerId);
+    if (wasCurrentClient) {
+      activeRoom.clients.delete(playerId);
+      sendHostOnlinePlayers(activeRoom);
+    }
     if (activeRoom.host === socket) {
       broadcastRoom(activeRoom, socket, "storytellerOnline", false);
       activeRoom.host = null;

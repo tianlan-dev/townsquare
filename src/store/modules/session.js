@@ -392,6 +392,9 @@ const state = () => ({
   isEvilInfoDistributed: false,
   isGrimoireDistributed: false,
   clearInfoVersion: 0,
+  onlinePlayerIds: [],
+  pendingDeliveries: [],
+  isDeliveryNoticeHidden: false,
   isUseOldOrder: {
     pithag: false,
     professor: false,
@@ -826,6 +829,9 @@ const mutations = {
   },
   claimSeat: set("claimedSeat"),
   distributeRoles: set("isRolesDistributed"),
+  distributeSeatRole(state, { val }) {
+    state.isRolesDistributed = !!val;
+  },
   distributeTypes: set("isTypesDistributed"),
   distributeBluffs(state, { val }) {
     state.isBluffsDistributed = val;
@@ -844,12 +850,21 @@ const mutations = {
     state.clearInfoVersion =
       Number.isInteger(normalized) && normalized > 0 ? normalized : 0;
   },
+  setOnlinePlayerIds(state, playerIds = []) {
+    state.onlinePlayerIds = Array.isArray(playerIds) ? [...playerIds] : [];
+  },
+  setPendingDeliveries(state, pending = []) {
+    state.pendingDeliveries = Array.isArray(pending) ? [...pending] : [];
+  },
+  setDeliveryNoticeHidden: set("isDeliveryNoticeHidden"),
   clearDistributedPlayerInfo(state) {
     state.isRolesDistributed = false;
     state.isTypesDistributed = false;
     state.isBluffsDistributed = false;
     state.isEvilInfoDistributed = false;
     state.isGrimoireDistributed = false;
+    state.pendingDeliveries = [];
+    state.isDeliveryNoticeHidden = false;
     state.clearInfoVersion += 1;
   },
   setSessionId(state, sessionId) {

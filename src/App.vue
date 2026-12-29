@@ -31,6 +31,27 @@
         {{ notification.text }}
       </div>
     </transition-group>
+    <transition name="toast">
+      <div v-if="showDeliveryBanner" class="delivery-status-banner">
+        <div class="delivery-status-content">
+          <div class="delivery-status-title">
+            等待送达（{{ pendingDeliveryLabels.length }}人）：{{
+              pendingDeliveryLabels.join("、")
+            }}
+          </div>
+          <div class="delivery-status-hint">
+            对方亮屏或重连后将自动补发，无需手动重发
+          </div>
+        </div>
+        <button
+          type="button"
+          class="delivery-status-close"
+          @click="hideDeliveryBanner"
+        >
+          隐藏
+        </button>
+      </div>
+    </transition>
     <TownInfo
       v-if="showTownInfo"
       :show-details="!session.nomination"
@@ -98,6 +119,12 @@ export default {
     MobileRoleInfoPanel,
     Gradients,
   },
+  data() {
+    return {
+      isDeliveryBannerReady: false,
+      deliveryBannerTimer: null,
+    };
+  },
   computed: {
     ...mapState(["grimoire", "session", "modals", "notifications"]),
     ...mapState("players", ["players"]),
@@ -111,6 +138,40 @@ export default {
     showTownInfo() {
       return this.isInRoom || !!this.players.length;
     },
+    pendingDeliveryLabels() {
+      if (this.session.isSpectator || !this.session.sessionId) return [];
+      const kindLabels = {
+        role: "角色",
+        type: "类型",
+        evilInfo: "阵营",
+        bluff: "伪装",
+        grimoire: "魔典",
+        avatar: "头像",
+      };
+      return (this.session.pendingDeliveries || []).map((entry) => {
+        const seatIndex = this.players.findIndex(
+          (player) => player.id === entry.playerId,
+        );
+        const player = seatIndex >= 0 ? this.players[seatIndex] : null;
+        const targetLabel = player
+          ? `${seatIndex + 1}号位·${player.name || "未命名"}`
+          : "未入座玩家";
+        const kindsText = (entry.kinds || [])
+          .map((kind) => kindLabels[kind] || kind)
+          .filter(Boolean)
+          .join("/");
+        return kindsText ? `${targetLabel}（${kindsText}）` : targetLabel;
+      });
+    },
+    showDeliveryBanner() {
+      return (
+        this.isDeliveryBannerReady &&
+        !this.session.isSpectator &&
+        !!this.session.sessionId &&
+        this.pendingDeliveryLabels.length > 0 &&
+        !this.session.isDeliveryNoticeHidden
+      );
+    },
   },
   watch: {
     phaseBackgrounds: {
@@ -118,6 +179,21 @@ export default {
         this.preloadPhaseBackgrounds(backgrounds);
       },
       immediate: true,
+    },
+    pendingDeliveryLabels(labels) {
+      if (!labels.length) {
+        clearTimeout(this.deliveryBannerTimer);
+        this.deliveryBannerTimer = null;
+        this.isDeliveryBannerReady = false;
+        return;
+      }
+      if (this.isDeliveryBannerReady || this.deliveryBannerTimer) return;
+      this.deliveryBannerTimer = setTimeout(() => {
+        this.deliveryBannerTimer = null;
+        if (this.pendingDeliveryLabels.length) {
+          this.isDeliveryBannerReady = true;
+        }
+      }, 1500);
     },
   },
   async mounted() {
@@ -183,6 +259,7 @@ export default {
     // this.setupSocketConnection();
   },
   beforeDestroy() {
+    clearTimeout(this.deliveryBannerTimer);
     document.removeEventListener("contextmenu", this.preventNativeLongPress);
     document.removeEventListener("selectstart", this.preventNativeLongPress);
     document.removeEventListener("dragstart", this.preventNativeLongPress);
@@ -194,6 +271,9 @@ export default {
       if (isTouchDevice) {
         event.preventDefault();
       }
+    },
+    hideDeliveryBanner() {
+      this.$store.commit("session/setDeliveryNoticeHidden", true);
     },
     async showInputModal({ inputType, inputModal, inputData }) {
       return new Promise((resolve, reject) => {
@@ -479,6 +559,60 @@ ul {
   text-align: center;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(6px);
+}
+
+.delivery-status-banner {
+  position: fixed;
+  top: max(14px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 999;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(560px, calc(100vw - 24px));
+  padding: 9px 14px;
+  transform: translateX(-50%);
+  border: 1px solid rgba(255, 196, 87, 0.55);
+  border-radius: 8px;
+  background: rgba(24, 18, 12, 0.92);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: #fff4dd;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.delivery-status-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.delivery-status-title {
+  font-weight: bold;
+  word-break: break-word;
+}
+
+.delivery-status-hint {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  color: rgba(255, 244, 221, 0.78);
+}
+
+.delivery-status-close {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 196, 87, 0.5);
+  border-radius: 6px;
+  background: rgba(255, 196, 87, 0.14);
+  color: #fff4dd;
+  font-size: 0.78rem;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 196, 87, 0.28);
+  }
 }
 
 .toast-enter-active,

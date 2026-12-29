@@ -204,6 +204,16 @@
         @click.stop="checkOverTop()"
         :class="{ active: isMenuOpen }"
       >
+        <span
+          v-if="!session.isSpectator && player.id && session.sessionId"
+          class="online-dot"
+          :class="{ online: isPlayerOnline }"
+          :title="
+            isPlayerOnline
+              ? '在线'
+              : '离线（锁屏或断线，重连后将自动补发未收到的信息）'
+          "
+        ></span>
         <span>{{ index + 1 }}.{{ player.name || "空座位" }}</span>
       </div>
 
@@ -274,6 +284,18 @@
             <li v-if="player.votes > 1" @click="subtractVote(player)">
               <font-awesome-icon icon="minus" prefix="fa" />
               减少票数
+            </li>
+            <li
+              v-if="
+                player.id &&
+                player.id !== 'host' &&
+                session.sessionId &&
+                !session.isReview
+              "
+              @click="sendSeatRole"
+            >
+              <font-awesome-icon icon="address-card" />
+              单独发送角色
             </li>
             <li v-if="session.sessionId" @click="sendSeatTypeInfo">
               <font-awesome-icon icon="users" />
@@ -533,6 +555,11 @@ export default {
         : this.player.reminders;
       return reminders;
     },
+    isPlayerOnline() {
+      if (this.session.isSpectator || !this.player.id || !this.session.sessionId)
+        return false;
+      return (this.session.onlinePlayerIds || []).includes(this.player.id);
+    },
   },
   data() {
     return {
@@ -766,6 +793,11 @@ export default {
       if (this.session.isSpectator) return;
       this.isMenuOpen = false;
       this.$emit("trigger", ["clearPlayerAvatar"]);
+    },
+    sendSeatRole() {
+      if (this.session.isSpectator) return;
+      this.isMenuOpen = false;
+      this.$emit("trigger", ["sendSeatRole"]);
     },
     sendSeatTypeInfo() {
       if (this.session.isSpectator) return;
@@ -1452,6 +1484,7 @@ li.move:not(.from) .player .overlay svg.move {
 .player > .name {
   right: 10%;
   display: flex;
+  align-items: center;
   justify-content: center;
   font-size: 80%;
   line-height: 170%;
@@ -1464,6 +1497,21 @@ li.move:not(.from) .player .overlay svg.move {
   top: 5px;
   box-shadow: 0 0 5px black;
   padding: 0 4px;
+
+  .online-dot {
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background: #8c959f;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
+
+    &.online {
+      background: #2ecc71;
+      box-shadow: 0 0 5px rgba(46, 204, 113, 0.85);
+    }
+  }
 
   svg {
     top: 3px;
