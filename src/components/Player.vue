@@ -112,6 +112,12 @@
           title="Swap seats with this player"
         />
         <font-awesome-icon
+          icon="theater-masks"
+          class="swap-role"
+          @click="swapRole(player)"
+          title="与此座位交换角色"
+        />
+        <font-awesome-icon
           icon="redo-alt"
           class="move"
           @click="movePlayer(player)"
@@ -250,6 +256,10 @@
             <li @click="swapPlayer()" :class="{ disabled: session.lockedVote }">
               <font-awesome-icon icon="exchange-alt" />
               交换座位
+            </li>
+            <li @click="swapRole()" :class="{ disabled: session.isReview }">
+              <font-awesome-icon icon="theater-masks" />
+              交换角色
             </li>
             <li @click="removePlayer" :class="{ disabled: session.lockedVote }">
               <font-awesome-icon icon="times-circle" />
@@ -868,6 +878,10 @@ export default {
       this.isMenuOpen = false;
       this.$emit("trigger", ["swapPlayer", player]);
     },
+    swapRole(player) {
+      this.isMenuOpen = false;
+      this.$emit("trigger", ["swapRole", player]);
+    },
     movePlayer(player) {
       this.isMenuOpen = false;
       this.$emit("trigger", ["movePlayer", player]);
@@ -1269,6 +1283,7 @@ export default {
   z-index: 2;
   cursor: pointer;
   &.swap,
+  &.swap-role,
   &.move,
   &.nominate,
   &.vote,
@@ -1407,6 +1422,7 @@ li.from:not(.nominate) .player .overlay svg.cancel {
 }
 
 li.swap:not(.from) .player .overlay svg.swap,
+li.swap-role:not(.from) .player .overlay svg.swap-role,
 li.nominate .player .overlay svg.nominate,
 li.move:not(.from) .player .overlay svg.move {
   opacity: 1;

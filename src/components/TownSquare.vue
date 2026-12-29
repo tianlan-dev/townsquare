@@ -23,8 +23,9 @@
         @menu-open="activePlayerMenu = index"
         @trigger="handleTrigger(index, $event)"
         :class="{
-          from: Math.max(swap, move, nominate) === index,
+          from: Math.max(swap, swapRoleIndex, move, nominate) === index,
           swap: swap > -1,
+          'swap-role': swapRoleIndex > -1,
           move: move > -1,
           nominate: nominate > -1,
         }"
@@ -229,6 +230,7 @@ export default {
       activePlayerMenu: -1,
       bluffSize: 3,
       swap: -1,
+      swapRoleIndex: -1,
       move: -1,
       nominate: -1,
       isRolePanelOpen: true,
@@ -560,6 +562,36 @@ export default {
         this.cancel();
       }
     },
+    swapRole(from, to) {
+      if (this.session.isSpectator || this.session.isReview) return;
+      if (to === undefined) {
+        this.cancel();
+        this.swapRoleIndex = from;
+      } else {
+        const targetIndex = this.players.indexOf(to);
+        const sourcePlayer = this.players[this.swapRoleIndex];
+        const targetPlayer = this.players[targetIndex];
+        if (
+          sourcePlayer &&
+          targetPlayer &&
+          this.swapRoleIndex !== targetIndex
+        ) {
+          const sourceRole = sourcePlayer.role || {};
+          const targetRole = targetPlayer.role || {};
+          this.$store.commit("players/update", {
+            player: sourcePlayer,
+            property: "role",
+            value: targetRole,
+          });
+          this.$store.commit("players/update", {
+            player: targetPlayer,
+            property: "role",
+            value: sourceRole,
+          });
+        }
+        this.cancel();
+      }
+    },
     movePlayer(from, to) {
       if (this.session.isSpectator || this.session.lockedVote) return;
       if (to === undefined) {
@@ -648,6 +680,7 @@ export default {
     cancel() {
       this.move = -1;
       this.swap = -1;
+      this.swapRoleIndex = -1;
       this.nominate = -1;
     },
     addVote(playerIndex) {
