@@ -602,7 +602,7 @@ class LiveSession {
         this._updateReviewDetails(params);
         break;
       case "requestReviewDetails":
-        if (!this._isSpectator) this.sendReviewDetails(params);
+        if (!this._isSpectator) this._handleRequestReviewDetails(params);
         break;
       case "clearPlayerInfo":
         this._clearPlayerInfo(params);
@@ -1491,6 +1491,7 @@ class LiveSession {
 
     // 场内玩家更新（轻量同步仅同步玩家列表，无需逐人重复推送状态）
     if (!isLightweight) {
+      this.sendReviewDetailsFingerprint(playerId);
       const playerIndex = !playerId
         ? -1
         : this._store.state.players.players.findIndex(
@@ -3180,40 +3181,95 @@ class LiveSession {
     this._store.state.session.isReview = isReview;
   }
 
-  sendReviewDetails(playerId = "") {
+  _publishedRoomReviewRecords() {
+    const currentSessionId = String(this._store.state.session.sessionId || "");
+    if (!currentSessionId) return [];
+    const records = this._store.state.session.grimoireHistoryRecords || [];
+    return records
+      .filter(
+        (record) =>
+          record &&
+          record.pushedAt &&
+          record.reviewFingerprint &&
+          record.sessionId === currentSessionId,
+      )
+      .slice(0, 20);
+  }
+
+  sendReviewDetails(playerId = "", reviewFingerprints = null) {
     if (this._isSpectator) return;
+    if (Array.isArray(reviewFingerprints) && reviewFingerprints.length) {
+      const wanted = new Set(reviewFingerprints.map((fp) => String(fp || "")));
+      const published = this._publishedRoomReviewRecords();
+      // 按时间从旧到新补发，保证玩家端默认选中最新一局复盘
+      [...published].reverse().forEach((record) => {
+        if (wanted.has(record.reviewFingerprint)) {
+          this._sendDirect(playerId, "reviewDetails", record);
+        }
+      });
+      return;
+    }
     const details = this._store.state.session.grimoireHistory || {};
-    if (!details.reviewFingerprint) return;
+    if (!details.reviewFingerprint || !details.pushedAt) return;
     this._sendDirect(playerId, "reviewDetails", details);
+  }
+
+  _handleRequestReviewDetails(params) {
+    if (this._isSpectator || !params) return;
+    if (typeof params === "string") {
+      this.sendReviewDetails(params);
+      return;
+    }
+    const playerId = String(params.playerId || "");
+    if (!playerId) return;
+    const reviewFingerprints = Array.isArray(params.reviewFingerprints)
+      ? params.reviewFingerprints
+      : null;
+    this.sendReviewDetails(playerId, reviewFingerprints);
   }
 
   sendReviewDetailsFingerprint(playerId = "") {
     if (this._isSpectator) return;
-    const reviewFingerprint =
-      this._store.state.session.grimoireHistory.reviewFingerprint || "";
-    if (!reviewFingerprint) return;
+    const reviewFingerprints = this._publishedRoomReviewRecords().map(
+      (record) => record.reviewFingerprint,
+    );
+    if (!reviewFingerprints.length) return;
     this._sendDirect(playerId, "reviewDetailsFingerprint", {
-      reviewFingerprint,
+      reviewFingerprint: reviewFingerprints[0],
+      reviewFingerprints,
     });
   }
 
   _handleReviewDetailsFingerprint(details = {}) {
     if (!this._isSpectator) return;
-    const reviewFingerprint =
-      typeof details === "string"
-        ? details
-        : String((details && details.reviewFingerprint) || "");
+    let incomingFingerprints = [];
+    if (typeof details === "string") {
+      if (details) incomingFingerprints = [details];
+    } else if (details && typeof details === "object") {
+      if (Array.isArray(details.reviewFingerprints)) {
+        incomingFingerprints = details.reviewFingerprints
+          .map((fp) => String(fp || ""))
+          .filter(Boolean);
+      } else if (details.reviewFingerprint) {
+        incomingFingerprints = [String(details.reviewFingerprint)];
+      }
+    }
+    if (!incomingFingerprints.length) return;
     const receivedRecords =
       this._store.state.session.receivedReviewDetailsRecords || [];
-    const alreadyReceived = receivedRecords.some(
-      (record) => record.reviewFingerprint === reviewFingerprint,
+    const receivedSet = new Set(
+      receivedRecords
+        .map((record) => String((record && record.reviewFingerprint) || ""))
+        .filter(Boolean),
     );
-    if (!reviewFingerprint || alreadyReceived) return;
-    this._sendDirect(
-      "host",
-      "requestReviewDetails",
-      this._store.state.session.playerId,
+    const missingFingerprints = incomingFingerprints.filter(
+      (fp) => !receivedSet.has(fp),
     );
+    if (!missingFingerprints.length) return;
+    this._sendDirect("host", "requestReviewDetails", {
+      playerId: this._store.state.session.playerId,
+      reviewFingerprints: missingFingerprints,
+    });
   }
 
   _updateReviewDetails(details) {

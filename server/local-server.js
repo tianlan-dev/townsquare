@@ -1218,8 +1218,25 @@ function normalizePlayerDirectPayload(room, sender, command, params) {
     case "bye":
     case "getGamestate":
     case "getStId":
-    case "requestReviewDetails":
       return sender.playerId;
+    case "requestReviewDetails": {
+      const rawFingerprints =
+        params &&
+        typeof params === "object" &&
+        !Array.isArray(params) &&
+        Array.isArray(params.reviewFingerprints)
+          ? params.reviewFingerprints
+          : [];
+      const reviewFingerprints = rawFingerprints
+        .filter(
+          (fp) => typeof fp === "string" && /^[A-Za-z0-9_-]{1,80}$/.test(fp),
+        )
+        .slice(0, 20);
+      return {
+        playerId: sender.playerId,
+        ...(reviewFingerprints.length ? { reviewFingerprints } : {}),
+      };
+    }
     case "joinCheck":
     case "passwordCheck": {
       const password =

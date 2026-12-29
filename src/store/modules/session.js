@@ -84,6 +84,7 @@ const normalizeInitialRoleIds = (roleIds = []) => {
 const emptyReviewDetails = () => ({
   version: 1,
   id: "",
+  sessionId: "",
   createdAt: "",
   updatedAt: "",
   storytellingStartedAt: "",
@@ -182,6 +183,7 @@ const normalizeReviewDetails = (details = {}) => {
       source.createdAt ||
       "",
   );
+  normalized.sessionId = String(source.sessionId || "");
   normalized.createdAt = String(source.createdAt || "");
   normalized.updatedAt = String(source.updatedAt || "");
   normalized.storytellingStartedAt = String(
@@ -586,6 +588,7 @@ const mutations = {
     const history = normalizeReviewDetails({
       ...emptyReviewDetails(),
       id: randomReviewId(),
+      sessionId: String(state.sessionId || ""),
       createdAt: timestamp,
       updatedAt: timestamp,
       storytellingStartedAt: timestamp,
@@ -624,6 +627,9 @@ const mutations = {
       const history = normalizeReviewDetails({
         ...state.grimoireHistory,
         id: state.grimoireHistory.id || state.activeGrimoireHistoryId,
+        sessionId: String(
+          state.grimoireHistory.sessionId || state.sessionId || "",
+        ),
         reviewFingerprint:
           state.grimoireHistory.reviewFingerprint || randomReviewFingerprint(),
         storytellingEndedAt:
