@@ -191,7 +191,8 @@
     "name": "幻象",
     "team": "outsider",
     "ability": "你以为你是一个镇民，但其实你不是。如果有大于或等于两名幻象存活，他们拥有自己以为的能力。被你提名的镇民会变成幻象。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "15d",

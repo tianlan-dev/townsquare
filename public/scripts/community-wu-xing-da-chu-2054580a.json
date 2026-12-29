@@ -283,7 +283,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "GstoneID": "drunk"
+    "GstoneID": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "如果你“疯狂”地证明自己是外来者，你可能被处决。",
@@ -375,7 +376,8 @@
     ],
     "team": "minion",
     "firstNight": 32,
-    "GstoneID": "marionette"
+    "GstoneID": "marionette",
+    "isDisguised": true
   },
   {
     "ability": "你与一名对立阵营的玩家互相知道对方是什么角色。如果其中善良玩家被处决，邪恶阵营获胜。如果你们都存活，善良阵营无法获胜。",

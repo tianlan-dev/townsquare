@@ -265,7 +265,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "isDisguised": true
   },
   {
     "ability": "所有爪牙都知道落难少女在场。每局游戏限一次，任意爪牙可以公开猜测你是落难少女，如果猜对，你的阵营落败。",
@@ -311,7 +312,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "isDisguised": true
   },
   {
     "ability": "你以为你是一个恶魔，但其实你不是。恶魔知道你是疯子以及你在每个夜晚选择了哪些玩家。",
@@ -332,7 +334,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 2300
+    "firstNight": 2300,
+    "isDisguised": true
   },
   {
     "ability": "对调胜负结果，即使你已死亡。",
@@ -467,7 +470,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "isDisguised": true
   },
   {
     "ability": "如果多于一名善良玩家被处决，邪恶阵营获胜。所有玩家都知道利维坦在场。在第五个白天结束时，邪恶阵营获胜。",

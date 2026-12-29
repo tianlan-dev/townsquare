@@ -276,7 +276,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "isDisguised": true
   },
   {
     "ability": "你以为你是一个恶魔，但其实你不是。恶魔知道你是疯子以及你在每个夜晚选择了哪些玩家。",
@@ -297,7 +298,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 2300
+    "firstNight": 2300,
+    "isDisguised": true
   },
   {
     "ability": "每局游戏你只能发起提名一次。当你发起提名时，如果被你提名的玩家不是恶魔，他死亡。",

@@ -173,7 +173,8 @@
     "ability": "你以为你是一个镇民角色，但其实你不是。如果在今天白天你被青梅无忌提名过，你会在当晚被唤醒且得知此信息，然后你获得你以为的角色能力。[+青梅无忌]",
     "image": "/scripts/assets/community-gu-dao-jiu-wen-08b86846/8e7e6fe478aa0d83ac4e5076434709a46fa05c3b43c620c58697d42e58e6e422.png",
     "flavor": "",
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "firstNightReminder": "",
@@ -288,7 +289,8 @@
     "ability": "你以为你是一个其他角色，但其实你不是。如果在白天外来者都参与过提名，当晚，邪恶玩家和外来者都会得知此信息，即使你醉酒，中毒或已死亡。［所有外来者都是欢梦]",
     "image": "/scripts/assets/community-gu-dao-jiu-wen-08b86846/6eaccf2acb6347cf13dd1170131874865e164939cd7d64e76015a55bdf13d28b.png",
     "flavor": "",
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "firstNightReminder": "",

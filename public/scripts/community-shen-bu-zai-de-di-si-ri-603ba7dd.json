@@ -359,7 +359,8 @@
         "type": "selection"
       }
     ],
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "tipodaduo",
@@ -398,7 +399,8 @@
     "remindersGlobal": [
       "是提线木偶"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "ability": "每局游戏限一次，在夜晚时*，你可以选择一名玩家：他死亡，即使因为任何原因让他不会死亡。",

@@ -229,7 +229,8 @@
     "remindersGlobal": [
       "是悟道者"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "shanliangdeniaoer111",
@@ -277,7 +278,8 @@
     "remindersGlobal": [
       "是疯子"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "zhadiaole111",
@@ -308,7 +310,8 @@
     "remindersGlobal": [
       "是酒鬼"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "kangtuiyige111",
@@ -387,7 +390,8 @@
     "remindersGlobal": [
       "是提线木偶"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "nuomianwuz2he111",
@@ -460,7 +464,8 @@
       "是牵丝戏"
     ],
     "setup": false,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "ability": "使用灯神的相克规则，所有玩家都会知道其内容。",

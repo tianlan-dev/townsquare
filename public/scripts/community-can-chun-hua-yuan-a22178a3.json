@@ -235,7 +235,8 @@
     "team": "outsider",
     "ability": "你以为你是一个镇民或一个邪恶的恶魔，但其实你不是。每个夜晚*，你会腐蚀+1。",
     "otherNight": 13,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "15_nature",

@@ -51,7 +51,8 @@
       "是酒鬼"
     ],
     "setup": true,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "nanjue_tpi",
@@ -131,7 +132,8 @@
       "是提线木偶"
     ],
     "setup": true,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "gudiao_nulinuli_1",

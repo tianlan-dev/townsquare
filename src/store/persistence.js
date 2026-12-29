@@ -27,6 +27,7 @@ module.exports = (store) => {
     "isReview",
     "isRole",
     "phaseIndex",
+    "clearInfoVersion",
   ];
   const removeRoomStorage = () => {
     roomStorageKeys.forEach((key) => localStorage.removeItem(key));
@@ -357,6 +358,12 @@ module.exports = (store) => {
   if (localStorage.getItem("phaseIndex")) {
     store.commit("setPhaseIndex", Number(localStorage.getItem("phaseIndex")));
   }
+  if (localStorage.getItem("clearInfoVersion")) {
+    store.commit(
+      "session/setClearInfoVersion",
+      Number(localStorage.getItem("clearInfoVersion")),
+    );
+  }
   // Keep the stored session as a server-validated restore hint. The session
   // module starts empty, so clearing here would discard a valid room before
   // the websocket layer can validate it with the server.
@@ -447,6 +454,9 @@ module.exports = (store) => {
           localStorage.removeItem("fabled");
         }
         break;
+      case "players/clearKnownInfo":
+        localStorage.removeItem("bluffs");
+      // fall through
       case "players/add":
       case "players/update":
       case "players/remove":
@@ -736,6 +746,17 @@ module.exports = (store) => {
           } else {
             localStorage.setItem("isRole", JSON.stringify(isRole));
           }
+        }
+        break;
+      case "session/setClearInfoVersion":
+      case "session/clearDistributedPlayerInfo":
+        if (state.session.clearInfoVersion > 0) {
+          localStorage.setItem(
+            "clearInfoVersion",
+            String(state.session.clearInfoVersion),
+          );
+        } else {
+          localStorage.removeItem("clearInfoVersion");
         }
         break;
       case "setPhaseIndex":

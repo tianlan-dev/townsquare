@@ -256,7 +256,8 @@
     ],
     "team": "outsider",
     "firstNight": 7,
-    "GstoneID": "lunatic"
+    "GstoneID": "lunatic",
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，你能查看魔典并选择一名玩家：他中毒。随后，始终会有一名善良玩家知道寡妇在场。",

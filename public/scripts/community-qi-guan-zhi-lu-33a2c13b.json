@@ -199,7 +199,8 @@
     "name": "谵妄者",
     "team": "outsider",
     "ability": "你不知道你是谵妄者。你以为你是一个镇民角色，但其实你不是。你随时可能死亡。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "13_the_organ_trail_zh",

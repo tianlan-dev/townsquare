@@ -267,7 +267,8 @@
       "是酒鬼"
     ],
     "team": "outsider",
-    "firstNight": 0
+    "firstNight": 0,
+    "isDisguised": true
   },
   {
     "ability": "你可能会被当作邪恶阵营、爪牙角色或恶魔角色，即使你已死亡。",
@@ -391,7 +392,8 @@
       "是提线木偶"
     ],
     "team": "minion",
-    "firstNight": 19
+    "firstNight": 19,
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，你能查看魔典并选择一名玩家：他在第三个夜晚死亡，即使因为任何原因让他不会死亡。每个夜晚，你要选择一名玩家：上个夜晚被你选择的玩家死亡。",

@@ -23,9 +23,12 @@ class LiveSession {
     this._pendingDeathUpdates = new Set();
     this._store = store;
     this._lastSentPhaseIndex = this._store.state.grimoire.phaseIndex;
-    this._pingInterval = 3 * 1000; // 30 seconds between pings
+    this._pingInterval = 15 * 1000; // 15 seconds between pings
     this._pingTimer = null;
     this._authTimer = null;
+    this._isAuthenticated = false;
+    this._isJoinValidated = false;
+    this._lastStateRequestAt = 0;
     this._hostHeartbeatTimer = null;
     this._passwordTimer = null;
     this._pendingJoinHasPassword = false;
@@ -70,6 +73,7 @@ class LiveSession {
       const isCurrentSocket = this._socket === socket;
       if (isCurrentSocket) {
         this._socket = null;
+        this._isAuthenticated = false;
         clearTimeout(this._pingTimer);
         this._pingTimer = null;
         clearTimeout(this._authTimer);
@@ -86,6 +90,7 @@ class LiveSession {
         }
         // connection interrupted, reconnect after 3 seconds
         this._store.commit("session/setReconnecting", true);
+        clearTimeout(this._reconnectTimer);
         this._reconnectTimer = setTimeout(
           () => this.connect(channel),
           3 * 1000,
@@ -115,7 +120,11 @@ class LiveSession {
    * @private
    */
   _send(command, params, feedback = false) {
-    if (this._socket && this._socket.readyState === 1) {
+    if (
+      this._socket &&
+      this._socket.readyState === 1 &&
+      (this._isAuthenticated || command === "sessionAuth")
+    ) {
       this._socket.send(JSON.stringify([command, params, feedback]));
     }
   }
@@ -166,19 +175,52 @@ class LiveSession {
    * @private
    */
   _onOpen() {
+    const socket = this._socket;
+    this._isAuthenticated = false;
     clearTimeout(this._authTimer);
     this._send("sessionAuth", {
       playerSecret: this._store.state.session.playerSecret,
     });
     this._authTimer = setTimeout(() => {
-      this._handleSessionAuthResult({ ok: false });
-    }, 6000);
+      if (this._socket !== socket || this._isAuthenticated) return;
+      this._store.commit("session/setReconnecting", true);
+      socket.close(4000, "Auth timeout");
+    }, 10000);
   }
 
   async _handleSessionAuthResult(result = {}) {
     clearTimeout(this._authTimer);
     this._authTimer = null;
     if (!result.ok) {
+      if (result.reason === "rateLimited") {
+        const socket = this._socket;
+        this._store.commit("session/setReconnecting", true);
+        if (socket && socket.readyState <= 1) {
+          socket.close(4001, "Rate limited");
+        }
+        return;
+      }
+      if (result.reason === "roomMissing") {
+        this.disconnect(false);
+        this._store.dispatch("resetRoomState");
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: ["房间已被解散或清理，请重新创建或加入房间。"],
+          },
+        }).catch(() => {
+          return null;
+        });
+        return;
+      }
+      if (result.reason === "binding") {
+        this.disconnect(false);
+        restoreStoredSession(this._store, this._store.$liveLobby, {
+          notify: true,
+        });
+        return;
+      }
       this.disconnect(false);
       this._store.commit("session/setPlayerId", "");
       this._store.commit("session/setPlayerSecret", "");
@@ -194,6 +236,9 @@ class LiveSession {
       });
       return;
     }
+
+    this._isAuthenticated = true;
+    this._store.commit("session/setReconnecting", false);
 
     if (this._isSpectator) {
       if (
@@ -435,7 +480,7 @@ class LiveSession {
         if (!this._isSpectator) this.sendReviewDetails(params);
         break;
       case "clearPlayerInfo":
-        this._clearPlayerInfo();
+        this._clearPlayerInfo(params);
         break;
       case "claim":
         this._updateSeat(params);
@@ -657,6 +702,11 @@ class LiveSession {
       this._socket.close(1000);
       this._socket = null;
     }
+    this._isAuthenticated = false;
+    if (shouldReset) {
+      this._isJoinValidated = false;
+      this._lastStateRequestAt = 0;
+    }
     if (this._store.state.session.isClosingRoom) {
       this._store.commit("session/setClosingRoom", false);
     }
@@ -743,27 +793,22 @@ class LiveSession {
    * Send request to server to check if hosting channel is allowed (no existing hosts).
    */
   async checkAllowHost() {
+    const socket = this._socket;
     clearTimeout(this._store.state.session.hostTimeout);
     this._request(
       "checkAllowHost",
       this._store.state.session.playerId,
       this._hostInfo(),
     );
-    this._store.state.session.hostTimeout = setTimeout(async () => {
+    this._store.state.session.hostTimeout = setTimeout(() => {
+      if (this._socket !== socket) return;
       if (this._store.state.session.isHostAllowed === null) {
-        await this.showInputModal({
-          inputType: "alert",
-          inputModal: "text",
-          inputData: {
-            name: ["连接失败，请重新进入房间！"],
-          },
-        }).catch(() => {
-          return null;
-        });
-        this._store.commit("session/setSessionId", "");
-        this._store.commit("session/setSpectator", false);
+        this._store.commit("session/setReconnecting", true);
+        if (socket && socket.readyState <= 1) {
+          socket.close(4002, "Host check timeout");
+        }
       }
-    }, 6000);
+    }, 10000);
   }
 
   /**
@@ -776,6 +821,7 @@ class LiveSession {
 
     if (allow) {
       this._startHostHeartbeat();
+      this.sendStId();
       this.sendGamestate();
     } else {
       await this.showInputModal({
@@ -960,16 +1006,20 @@ class LiveSession {
   }
 
   _joinAllowedRoom() {
+    this._isJoinValidated = true;
     this._store.commit("session/setPendingJoinPassword", "");
-    this.requestLatestRoomState();
+    this.requestLatestRoomState(true);
   }
 
-  requestLatestRoomState() {
+  requestLatestRoomState(force = false) {
     if (!this._isSpectator) return;
     if (!this._socket || this._socket.readyState !== 1) return;
     if (!this._store.state.session.sessionId) return;
     if (this._store.state.session.isJoinAllowed !== true) return;
     if (!this._store.state.session.isStorytellerOnline) return;
+    const now = Date.now();
+    if (!force && now - this._lastStateRequestAt < 1500) return;
+    this._lastStateRequestAt = now;
     this._send("presenceJoin", {
       name: this._store.state.session.playerName,
     });
@@ -1082,10 +1132,12 @@ class LiveSession {
           : {}),
       }),
     );
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
     if (isLightweight) {
       this._sendDirect(playerId, "gs", {
         gamestate: this._gamestate,
         isLightweight,
+        clearInfoVersion,
       });
     } else {
       const { session, grimoire, states, teamsNames, firstNight, otherNight } =
@@ -1119,6 +1171,7 @@ class LiveSession {
       }
       this._sendDirect(playerId, "gs", {
         gamestate: this._gamestate,
+        clearInfoVersion,
         phaseIndex: grimoire.phaseIndex,
         isNight: grimoire.isNight,
         storytellerName: session.playerName,
@@ -1173,24 +1226,26 @@ class LiveSession {
       this.sendReviewDetails(playerId);
     }
 
-    // 场内玩家更新
-    const playerIndex = !playerId
-      ? -1
-      : this._store.state.players.players.findIndex(
-          (player) => player.id === playerId,
-        );
-    if (!playerId || playerIndex > -1) {
-      const selectedPlayers = !playerId
-        ? this._store.state.players.players.filter((player) => !!player.id)
-        : [this._store.state.players.players[playerIndex]];
+    // 场内玩家更新（轻量同步仅同步玩家列表，无需逐人重复推送状态）
+    if (!isLightweight) {
+      const playerIndex = !playerId
+        ? -1
+        : this._store.state.players.players.findIndex(
+            (player) => player.id === playerId,
+          );
+      if (!playerId || playerIndex > -1) {
+        const selectedPlayers = !playerId
+          ? this._store.state.players.players.filter((player) => !!player.id)
+          : [this._store.state.players.players[playerIndex]];
 
-      selectedPlayers.forEach((player) => {
-        this._sendDirect(player.id, "syncPlayersStatus", {
-          isSecretVoteless: player.isSecretVoteless,
-          isWraith: player.isWraith,
-          isUsingWraith: player.isUsingWraith,
+        selectedPlayers.forEach((player) => {
+          this._sendDirect(player.id, "syncPlayersStatus", {
+            isSecretVoteless: player.isSecretVoteless,
+            isWraith: player.isWraith,
+            isUsingWraith: player.isUsingWraith,
+          });
         });
-      });
+      }
     }
   }
 
@@ -1208,6 +1263,18 @@ class LiveSession {
     };
   }
 
+  _syncClearInfoVersion(clearInfoVersion) {
+    if (!this._isSpectator) return false;
+    const version = Number(clearInfoVersion);
+    if (!Number.isInteger(version) || version <= 0) return false;
+    if (version > this._store.state.session.clearInfoVersion) {
+      this._store.commit("players/clearKnownInfo");
+      this._store.commit("session/setClearInfoVersion", version);
+      return true;
+    }
+    return false;
+  }
+
   /**
    * Update the gamestate based on incoming data.
    * @param data
@@ -1217,6 +1284,7 @@ class LiveSession {
     if (!this._isSpectator) return;
     const {
       gamestate,
+      clearInfoVersion,
       isLightweight,
       phaseIndex,
       isNight,
@@ -1253,6 +1321,7 @@ class LiveSession {
       firstNight,
       otherNight,
     } = data;
+    this._syncClearInfoVersion(clearInfoVersion);
     const players = this._store.state.players.players;
     // adjust number of players
     if (players.length < gamestate.length) {
@@ -1415,9 +1484,12 @@ class LiveSession {
 
   _updateStorytellerOnline(isOnline) {
     if (!this._isSpectator) return;
+    const wasOnline = this._store.state.session.isStorytellerOnline;
     this._store.commit("session/setStorytellerOnline", !!isOnline);
     if (
       isOnline &&
+      !wasOnline &&
+      !this._isJoinValidated &&
       this._store.state.session.sessionId &&
       this._store.state.session.isJoinAllowed === true
     ) {
@@ -1653,8 +1725,9 @@ class LiveSession {
    * @param value
    * @private
    */
-  _updatePlayer({ index, property, value }) {
+  _updatePlayer({ index, property, value, clearInfoVersion }) {
     if (!this._isSpectator) return;
+    this._syncClearInfoVersion(clearInfoVersion);
     const player = this._store.state.players.players[index];
     if (!player) return;
     // special case where a player stops being a traveler
@@ -2052,12 +2125,13 @@ class LiveSession {
    */
   distributeRoles() {
     if (this._isSpectator) return;
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
     const message = {};
     this._store.state.players.players.forEach((player, index) => {
       if (player.id && player.role) {
         message[player.id] = [
           "player",
-          { index, property: "role", value: player.role.id },
+          { index, property: "role", value: player.role.id, clearInfoVersion },
         ];
       }
     });
@@ -2072,6 +2146,7 @@ class LiveSession {
    */
   distributeTypes() {
     if (this._isSpectator) return;
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
     const message = {};
     this._store.state.players.players.forEach((player, index) => {
       if (player.id && player.role) {
@@ -2084,6 +2159,7 @@ class LiveSession {
               player.role.team === "traveler"
                 ? player.role.id
                 : player.role.team + "s",
+            clearInfoVersion,
           }, //角色类型图标均有s后缀
         ];
       }
@@ -2109,6 +2185,7 @@ class LiveSession {
       index: sourceIndex,
       property: "role",
       value: this._roleTypeValue(source.role),
+      clearInfoVersion: this._store.state.session.clearInfoVersion,
     });
   }
 
@@ -2120,6 +2197,7 @@ class LiveSession {
     if (this._isSpectator) return;
     if (!mode) return;
 
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
     const players = this._store.state.players.players;
     const sendTypeInfo = (
       recipientTeam,
@@ -2147,6 +2225,7 @@ class LiveSession {
             index,
             property: "role",
             value: revealedTeam + "s",
+            clearInfoVersion,
           });
         });
       });
@@ -2252,10 +2331,12 @@ class LiveSession {
     if (!all && !seatNum && !playerId && !role) return;
 
     const fullGrimoire = !!all || !!playerId ? false : true;
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
 
     const message = {};
     if (!role) {
       // not specifying a role
+      message.clearInfoVersion = clearInfoVersion;
       message.roles = [];
       if (fullGrimoire) {
         message.reminders = [];
@@ -2290,7 +2371,10 @@ class LiveSession {
       // send all roles and reminders when requesting full grimoire (i.e. widow or spy)
       this._store.state.players.players.forEach((player) => {
         if (player.id && player.role && player.role.id == role) {
-          message[player.id] = ["grimoire", { roles: [], reminders: [] }];
+          message[player.id] = [
+            "grimoire",
+            { clearInfoVersion, roles: [], reminders: [] },
+          ];
           this._store.state.players.players.forEach((player2, index) => {
             message[player.id][1].roles.push([
               { index, property: "role", value: player2.role.id },
@@ -2317,6 +2401,7 @@ class LiveSession {
    * @param payload is the grimoire details.
    */
   _updateGrimoire(payload) {
+    this._syncClearInfoVersion(payload && payload.clearInfoVersion);
     // set roles
     payload.roles.forEach((grimRole) => {
       // load role, first from session, the global, then fail gracefully
@@ -2368,6 +2453,7 @@ class LiveSession {
 
   clearDistributedPlayerInfo() {
     if (this._isSpectator) return;
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
     const playerIds = new Set(Object.keys(this._players));
     this._store.state.players.players.forEach(({ id }) => {
       if (id) playerIds.add(id);
@@ -2376,15 +2462,24 @@ class LiveSession {
 
     const message = {};
     playerIds.forEach((playerId) => {
-      message[playerId] = ["clearPlayerInfo"];
+      message[playerId] = ["clearPlayerInfo", { clearInfoVersion }];
     });
     if (Object.keys(message).length) {
       this._send("direct", message);
     }
   }
 
-  _clearPlayerInfo() {
+  _clearPlayerInfo(params) {
     if (!this._isSpectator) return;
+    const version = Number(
+      params && typeof params === "object" ? params.clearInfoVersion : params,
+    );
+    if (Number.isInteger(version) && version > 0) {
+      if (version <= this._store.state.session.clearInfoVersion) return;
+      this._store.commit("players/clearKnownInfo");
+      this._store.commit("session/setClearInfoVersion", version);
+      return;
+    }
     this._store.commit("players/clearKnownInfo");
   }
 

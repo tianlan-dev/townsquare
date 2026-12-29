@@ -279,7 +279,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "isDisguised": true
   },
   {
     "ability": "当你得知你死亡时，你要公开选择一名存活的玩家。如果他是善良的，在当晚他会死亡。",
@@ -318,7 +319,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 2300
+    "firstNight": 2300,
+    "isDisguised": true
   },
   {
     "ability": "如果你死亡，在当晚恶魔可以选择两名玩家（不能选择其他恶魔）交换角色。",

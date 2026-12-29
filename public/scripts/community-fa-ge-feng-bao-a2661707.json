@@ -246,7 +246,8 @@
     "team": "outsider",
     "ability": "你以为你是反法同盟，但其实你不是。会有一名反法同盟知道你是旺代农民。你可能会被当作邪恶玩家或反法同盟。[+反法同盟]",
     "firstNight": 13,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "17_the_french_revolution_2024_rv",

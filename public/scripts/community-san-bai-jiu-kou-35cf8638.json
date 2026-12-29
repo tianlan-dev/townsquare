@@ -33,7 +33,8 @@
     "team": "townsfolk",
     "ability": "你不知道你是舞龙（尾），你以为你是其他镇民角色，如果你和舞龙（头）之间的其他玩家都已死亡，这些玩家变成舞龙（身）并复活，在此之前你只会死于处决。[+舞龙（头）]",
     "image": "/scripts/assets/community-san-bai-jiu-kou-35cf8638/79e9f9ba3551e6e7bcefa0c8d4a585da509f875da3deb343db3721ce80a4c0b3.png",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "2_sbjk8",
@@ -116,7 +117,8 @@
     "name": "金蝉子",
     "team": "townsfolk",
     "ability": "你不知道你是金蝉子，你以为你是其他镇民角色。你不会死亡。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "9_sbjk8",
@@ -138,7 +140,8 @@
     "name": "悟道者",
     "team": "townsfolk",
     "ability": "你以为你是一个外来者，但其实你不是。如果有邪恶玩家的能力选择了你或将要影响你，你会变成一个不在场的镇民角色。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "11_sbjk8",

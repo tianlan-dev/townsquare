@@ -247,7 +247,8 @@
     "name": "不祥之兆",
     "team": "outsider",
     "ability": "你不知道你是不祥之兆。你以为你是一个镇民角色，但你获取错误信息。你可能会被当作邪恶阵营，即使你已死亡。",
-    "flavor": "梦魇与我交谈，宽慰我心……靠近一点，让我告诉你他们的信息……"
+    "flavor": "梦魇与我交谈，宽慰我心……靠近一点，让我告诉你他们的信息……",
+    "isDisguised": true
   },
   {
     "id": "temptress_fall_of_rome",
@@ -348,7 +349,8 @@
     "attribution": "Hannibal was awarded the 4th place trophy in the Unofficial's \"Custom Demon Contest\".",
     "flavor": "我将找到出路。不然我就创造出路。",
     "firstNight": 11,
-    "otherNight": 13
+    "otherNight": 13,
+    "isDisguised": true
   },
   {
     "id": "caesar_fall_of_rome",

@@ -279,7 +279,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 7
+    "firstNight": 7,
+    "isDisguised": true
   },
   {
     "ability": "你不知道你是酒鬼。你以为你是一个镇民角色，但其实你不是。",
@@ -297,7 +298,8 @@
       "是酒鬼"
     ],
     "team": "outsider",
-    "firstNight": 0
+    "firstNight": 0,
+    "isDisguised": true
   },
   {
     "ability": "每局游戏你只能发起提名一次。当你发起提名时，如果被你提名的玩家不是恶魔，他死亡。",
@@ -408,7 +410,8 @@
       "是提线木偶"
     ],
     "team": "minion",
-    "firstNight": 11
+    "firstNight": 11,
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚*，你要选择一名玩家和一个角色，如果该角色不在场，他变成该角色。如果因此创造了一个恶魔，当晚的死亡由说书人决定。",

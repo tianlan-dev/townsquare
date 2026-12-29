@@ -340,7 +340,8 @@
       "邪恶"
     ],
     "team": "outsider",
-    "firstNight": 0
+    "firstNight": 0,
+    "isDisguised": true
   },
   {
     "ability": "如果你提名了一名玩家，他和与他邻座的玩家中的善良玩家中毒，直到你下次提名。[-1或+1外来者]",

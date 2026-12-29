@@ -187,7 +187,8 @@
     "name": "赝品",
     "team": "outsider",
     "ability": " 你以为你是一名善良角色，但其实你不是。任何玩家都可以秘密猜测自己是赝品，如果猜错你成为赝品；如果猜对，你成为你以为的角色。（每名玩家每局限一次）",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "16_tendays",

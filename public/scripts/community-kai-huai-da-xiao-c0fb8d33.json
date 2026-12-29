@@ -51,7 +51,8 @@
       "是酒鬼"
     ],
     "team": "outsider",
-    "firstNight": 0
+    "firstNight": 0,
+    "isDisguised": true
   },
   {
     "ability": "每局游戏限一次，你可以在白天时公开选择一名玩家：如果他是恶魔，他死亡。",
@@ -125,7 +126,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 7
+    "firstNight": 7,
+    "isDisguised": true
   },
   {
     "ability": "你随时可能死亡。",
@@ -436,7 +438,8 @@
       "是提线木偶"
     ],
     "team": "minion",
-    "firstNight": 11
+    "firstNight": 11,
+    "isDisguised": true
   },
   {
     "ability": "每个白天，在提名开始前，你可以公开选择一名玩家：他死亡。如果你被处决，提名你的玩家需要和你猜拳，只有你输了你才会死亡。",

@@ -258,7 +258,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 1
+    "firstNight": 1,
+    "isDisguised": true
   },
   {
     "ability": "如果你“疯狂”地证明自己是外来者，你可能被处决。",
@@ -384,7 +385,8 @@
       "是提线木偶"
     ],
     "team": "minion",
-    "firstNight": 2
+    "firstNight": 2,
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。与你邻近的两名镇民中毒。",

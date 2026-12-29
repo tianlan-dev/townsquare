@@ -266,7 +266,8 @@
     "remindersGlobal": [
       "是酒鬼"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "wocaishiemo111",
@@ -286,7 +287,8 @@
     "remindersGlobal": [
       "是疯子"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "tougexiangxian111",
@@ -336,7 +338,8 @@
     ],
     "setup": true,
     "image": "/scripts/assets/community-le-yuan-gui-shi-lu-e0e6b3c7/2b00ee998d55c35800193da6df1180db376aa34918f8bf16b5f971779ea9f3b6.png",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "jiejiene111",

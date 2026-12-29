@@ -246,7 +246,8 @@
     "name": "弃徒",
     "team": "outsider",
     "ability": "你不知道你是弃徒，你会以为自己是一个在场的镇民角色,但其实你不是。对调你自身的胜负结果，除非你提名并处决了与你认知角色相同的玩家，即使你已死亡。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "18_buyaoxiwoya",
@@ -300,7 +301,8 @@
     "team": "minion",
     "ability": "你以为你是一个善良角色，但其实你不是。恶魔会知道你是提线木偶。[提线木偶会与恶魔邻座]",
     "firstNight": 3100,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "22_buyaoxiwoya",

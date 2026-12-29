@@ -86,7 +86,8 @@
     "remindersGlobal": [
       "是悟道者"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "71463235-6de3-4970-8147-ecdbe7c038e4",
@@ -275,7 +276,8 @@
     "remindersGlobal": [
       "是酒鬼"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "595724a0-c656-43c9-8bf1-1346e3cc331d",
@@ -294,7 +296,8 @@
       "被选择",
       "是疯子"
     ],
-    "setup": false
+    "setup": false,
+    "isDisguised": true
   },
   {
     "id": "b0f668cb-9d85-4649-b683-63b5a9e697d4",

@@ -298,7 +298,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "GstoneID": "drunk"
+    "GstoneID": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，你要选择除你以外的一名玩家：如果他先死于处决，你会在当晚转变为邪恶；如果你先死于处决，他会在当晚转变为邪恶。",
@@ -355,7 +356,8 @@
     ],
     "team": "minion",
     "firstNight": 32,
-    "GstoneID": "marionette"
+    "GstoneID": "marionette",
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，你能查看魔典并选择一名玩家：他中毒。随后，始终会有一名善良玩家知道寡妇在场。",

@@ -303,7 +303,7 @@ const RATE_LIMIT_WS_UPGRADE_PER_MINUTE = envPositiveInteger(
 );
 const RATE_LIMIT_WS_CONNECTIONS_PER_IP = envPositiveInteger(
   "RATE_LIMIT_WS_CONNECTIONS_PER_IP",
-  50,
+  100,
 );
 const RATE_LIMIT_LOBBY_MESSAGES_PER_SOCKET_PER_MINUTE = envPositiveInteger(
   "RATE_LIMIT_LOBBY_MESSAGES_PER_SOCKET_PER_MINUTE",
@@ -311,15 +311,20 @@ const RATE_LIMIT_LOBBY_MESSAGES_PER_SOCKET_PER_MINUTE = envPositiveInteger(
 );
 const RATE_LIMIT_LOBBY_MESSAGES_PER_IP_PER_MINUTE = envPositiveInteger(
   "RATE_LIMIT_LOBBY_MESSAGES_PER_IP_PER_MINUTE",
-  300,
+  600,
 );
 const RATE_LIMIT_SESSION_MESSAGES_PER_SOCKET_PER_MINUTE = envPositiveInteger(
   "RATE_LIMIT_SESSION_MESSAGES_PER_SOCKET_PER_MINUTE",
   240,
 );
+const RATE_LIMIT_HOST_SESSION_MESSAGES_PER_SOCKET_PER_MINUTE =
+  envPositiveInteger(
+    "RATE_LIMIT_HOST_SESSION_MESSAGES_PER_SOCKET_PER_MINUTE",
+    1200,
+  );
 const RATE_LIMIT_SESSION_MESSAGES_PER_IP_PER_MINUTE = envPositiveInteger(
   "RATE_LIMIT_SESSION_MESSAGES_PER_IP_PER_MINUTE",
-  600,
+  3600,
 );
 const RATE_LIMIT_IDENTIFY_PLAYER_PER_HOUR = envPositiveInteger(
   "RATE_LIMIT_IDENTIFY_PLAYER_PER_HOUR",
@@ -801,6 +806,7 @@ const HOST_ROOM_COMMANDS = new Set([
   "reviewDetailsFingerprint",
   "secretVote",
   "setTimer",
+  "stId",
   "startTimer",
   "states",
   "stopTimer",
@@ -1596,6 +1602,8 @@ function handleRequest(room, socket, requests) {
     const allowed = !isRoomExpired(room) && sameHostIdentity;
     if (allowed) {
       const wasNewRoom = !room.hostPlayerId;
+      const alreadyCurrentHost = room.host === socket && socket.isHost;
+      const previousHostName = room.hostName;
       if (currentHostOpen && room.host !== socket && sameHostIdentity) {
         room.host.close(1000);
       }
@@ -1607,9 +1615,13 @@ function handleRequest(room, socket, requests) {
       socket.isHost = true;
       updateHostRoomInfo(room, requestParams);
       room.lastHostHeartbeat = Date.now();
-      broadcastRoom(room, socket, "storytellerOnline", true);
-      broadcastRoom(room, socket, "storytellerName", room.hostName || "说书人");
-      flushPendingSeatVacates(room);
+      if (!alreadyCurrentHost) {
+        broadcastRoom(room, socket, "storytellerOnline", true);
+        broadcastRoom(room, socket, "storytellerName", room.hostName || "说书人");
+        flushPendingSeatVacates(room);
+      } else if (room.hostName !== previousHostName) {
+        broadcastRoom(room, socket, "storytellerName", room.hostName || "说书人");
+      }
       if (wasNewRoom) addRoomToLobby(room.channel);
       else broadcastLobby("setRoomDetails", activeRoomDetails());
     }
@@ -1661,15 +1673,46 @@ function parseSocketMessage(socket, raw) {
   return message;
 }
 
+function recordRateLimitStrike(socket, timestamp = now()) {
+  if (
+    !socket.lastRateLimitStrikeAt ||
+    timestamp - socket.lastRateLimitStrikeAt >= SECOND_MS
+  ) {
+    socket.rateLimitStrikes = (socket.rateLimitStrikes || 0) + 1;
+    socket.lastRateLimitStrikeAt = timestamp;
+  }
+  return socket.rateLimitStrikes;
+}
+
 function handleSessionMessage(socket, raw) {
   const room = socket.room;
 
-  // 先计数限流再解析 JSON，被限流或格式错误的消息都会计入，屡犯直接断开。
+  // 未认证连接只接受首包 sessionAuth，不与业务消息共用 IP 限流，避免重连认证被误丢。
+  if (!socket.isAuthenticated) {
+    if (raw.length > 4096) {
+      registerInvalidMessage(socket);
+      return;
+    }
+    const authMessage = parseSocketMessage(socket, raw);
+    if (!authMessage) return;
+    if (authMessage[0] === "sessionAuth") {
+      handleSessionAuth(socket, authMessage[1]);
+      return;
+    }
+    send(socket, "sessionAuthResult", { ok: false, reason: "auth" });
+    socket.close(1008, "Unauthorized");
+    return;
+  }
+
+  // 先计数限流再解析 JSON，被限流或格式错误的消息都会计入，持续超限则断开。
+  const perSocketLimit = socket.isHost
+    ? RATE_LIMIT_HOST_SESSION_MESSAGES_PER_SOCKET_PER_MINUTE
+    : RATE_LIMIT_SESSION_MESSAGES_PER_SOCKET_PER_MINUTE;
   const messageRate = consumeRateLimits([
     rateLimitRule(
       "sessionMessageSocket",
       socket.rateLimitId,
-      RATE_LIMIT_SESSION_MESSAGES_PER_SOCKET_PER_MINUTE,
+      perSocketLimit,
       MINUTE_MS,
     ),
     rateLimitRule(
@@ -1680,14 +1723,15 @@ function handleSessionMessage(socket, raw) {
     ),
   ]);
   if (!messageRate.ok) {
-    socket.rateLimitStrikes = (socket.rateLimitStrikes || 0) + 1;
+    const strikes = recordRateLimitStrike(socket);
     sendSocketRateLimited(socket, messageRate);
-    if (socket.rateLimitStrikes >= RATE_LIMIT_STRIKE_LIMIT) {
+    if (strikes >= RATE_LIMIT_STRIKE_LIMIT) {
       socket.close(1013, "Rate limited");
     }
     return;
   }
   socket.rateLimitStrikes = 0;
+  socket.lastRateLimitStrikeAt = 0;
 
   const message = parseSocketMessage(socket, raw);
   if (!message) return;
@@ -1697,12 +1741,6 @@ function handleSessionMessage(socket, raw) {
 
   if (command === "sessionAuth") {
     handleSessionAuth(socket, params);
-    return;
-  }
-
-  if (!socket.isAuthenticated) {
-    send(socket, "sessionAuthResult", { ok: false, reason: "auth" });
-    socket.close(1008, "Unauthorized");
     return;
   }
 
@@ -2052,6 +2090,22 @@ function handleJoinRoom(socket, params = {}) {
     });
     return;
   }
+  if (room.storytellerId === player.playerId) {
+    player.currentRoomId = room.channel;
+    player.roomRole = "storyteller";
+    player.seat = null;
+    room.members.set(player.playerId, player.name || "说书人");
+    logPlayerAccess(socket, "join-room", player, params.profile || {});
+    logRoomAccess("join", room, player.playerId);
+    sendLobbyResult(socket, "joinRoomResult", requestId, {
+      ok: true,
+      roomCode: room.channel,
+      playerId: player.playerId,
+      role: "storyteller",
+      hasPassword: room.hasPassword,
+    });
+    return;
+  }
   const passwordFailureRule = rateLimitRule(
     "joinPasswordFailure",
     `${socket.clientIp}:${room.channel}`,
@@ -2087,6 +2141,7 @@ function handleJoinRoom(socket, params = {}) {
     ok: true,
     roomCode: room.channel,
     playerId: player.playerId,
+    role: "player",
     hasPassword: room.hasPassword,
   });
 }

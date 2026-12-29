@@ -284,7 +284,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "GstoneID": "drunk"
+    "GstoneID": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "当你得知你死亡时，你要公开选择一名存活的玩家：如果他是邪恶的，你的阵营落败。",
@@ -395,7 +396,8 @@
     ],
     "team": "minion",
     "firstNight": 32,
-    "GstoneID": "marionette"
+    "GstoneID": "marionette",
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚，你要选择一名玩家：他中毒。上个因你的能力中毒的玩家会死亡并恢复健康。",

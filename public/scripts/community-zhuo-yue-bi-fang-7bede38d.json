@@ -49,7 +49,8 @@
       "是酒鬼"
     ],
     "team": "outsider",
-    "firstNight": 0
+    "firstNight": 0,
+    "isDisguised": true
   },
   {
     "ability": "如果你在夜晚死亡，你会被唤醒，然后你要选择一名玩家：你会得知他的角色。",

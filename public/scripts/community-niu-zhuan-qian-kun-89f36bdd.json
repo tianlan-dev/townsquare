@@ -279,7 +279,8 @@
     "remindersGlobal": [
       "是酒鬼"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "ee0085a7-8360-49cf-88f4-1dd3774b6749",
@@ -331,7 +332,8 @@
       "被选择3",
       "是疯子"
     ],
-    "setup": false
+    "setup": false,
+    "isDisguised": true
   },
   {
     "id": "3df8ab9e-e59e-4bba-820d-59f185ac47a0",

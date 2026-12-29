@@ -274,7 +274,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "GstoneID": "drunk"
+    "GstoneID": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "如果你是对你的阵营落败负最大责任的人，你转变阵营并获胜，即使你已死亡。",
@@ -397,7 +398,8 @@
     ],
     "team": "minion",
     "firstNight": 32,
-    "GstoneID": "marionette"
+    "GstoneID": "marionette",
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。如果你以这种方式自杀，一名爪牙会变成小恶魔。",

@@ -267,7 +267,8 @@
     "name": "钻石男大",
     "team": "outsider",
     "ability": "你以为你是镇民，其实你不是。你的约会可能会失败。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "17_rainbow_party",

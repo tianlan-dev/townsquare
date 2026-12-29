@@ -784,6 +784,7 @@ export default {
       if (sessionId) {
         this.$store.commit("session/clearVoteHistory", []);
         this.$store.commit("session/endStorytelling");
+        this.$store.commit("session/setClearInfoVersion", 0);
         this.$store.commit("session/setSpectator", false);
         this.$store.commit("session/setRoomPassword", roomPassword);
         this.$store.commit("setPhaseIndex", 0);
@@ -896,7 +897,20 @@ export default {
       this.distributingTypes = false;
       this.distributing = !this.distributing;
     },
-    distributeRoles(confirm) {
+    disguisedSeatLabels() {
+      return this.players
+        .map((player, index) => ({ player, seat: index + 1 }))
+        .filter(({ player }) => player.role && player.role.isDisguised)
+        .map(({ player, seat }) => `${seat}号位（${player.role.name}）`);
+    },
+    disguisedRolesWarningMessage(actionLabel) {
+      const seats = this.disguisedSeatLabels();
+      if (!seats.length) return "";
+      return `注意：${seats.join(
+        "、",
+      )} 的角色圆圈仍为认知覆盖角色，直接${actionLabel}可能会让玩家获知不该知道的信息。是否仍要继续？`;
+    },
+    async distributeRoles(confirm) {
       this.$nextTick(() => {
         document.getElementById("app").focus();
       });
@@ -904,6 +918,17 @@ export default {
       if (!confirm) return;
       if (this.session.isSpectator) return;
       if (this.session.isReview) return;
+      const disguisedWarning = this.disguisedRolesWarningMessage("发送角色");
+      if (disguisedWarning) {
+        const proceed = await this.showInputModal({
+          inputType: "confirm",
+          inputModal: "confirm",
+          inputData: {
+            name: [disguisedWarning],
+          },
+        }).catch(() => null);
+        if (proceed !== true) return;
+      }
       this.$store.commit("session/distributeRoles", true);
       setTimeout(
         (() => {
@@ -932,11 +957,13 @@ export default {
       this.distributingGrimoire = false;
       this.distributingTypes = !this.distributingTypes;
 
+      const disguisedWarning =
+        this.disguisedRolesWarningMessage("发送角色类型");
       const confirm = await this.showInputModal({
         inputType: "confirm",
         inputModal: "confirm",
         inputData: {
-          name: ["确定要发送角色类型给玩家？"],
+          name: [disguisedWarning || "确定要发送角色类型给玩家？"],
         },
       }).catch(() => {
         return null;
@@ -1075,11 +1102,14 @@ export default {
           break;
       }
 
+      const disguisedWarning = this.disguisedRolesWarningMessage(
+        "发送" + modeText,
+      );
       const confirm = await this.showInputModal({
         inputType: "confirm",
         inputModal: "confirm",
         inputData: {
-          name: ["确定要发送" + modeText + "？"],
+          name: [disguisedWarning || "确定要发送" + modeText + "？"],
         },
       }).catch(() => {
         return null;
@@ -1298,10 +1328,15 @@ export default {
           })
           .catch((error) => ({ ok: false, reason: error.message }));
         if (result.ok) {
-          this.$store.commit("session/clearVoteHistory", []);
-          this.$store.commit("session/endStorytelling");
-          this.$store.commit("session/setSpectator", true);
-          this.$store.commit("toggleGrimoire", false);
+          const isStoryteller = result.role === "storyteller";
+          if (!isStoryteller) {
+            this.$store.commit("session/clearVoteHistory", []);
+            this.$store.commit("session/endStorytelling");
+            this.$store.commit("session/setClearInfoVersion", 0);
+            this.$store.commit("players/clearKnownInfo");
+            this.$store.commit("toggleGrimoire", false);
+          }
+          this.$store.commit("session/setSpectator", !isStoryteller);
           this.$store.commit("session/setSessionId", result.roomCode);
         } else {
           await this.showInputModal({

@@ -237,7 +237,8 @@
       "不会死亡",
       "是锁匠"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "18jin",
@@ -271,7 +272,8 @@
     "remindersGlobal": [
       "是酒鬼"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "scp-049049049",

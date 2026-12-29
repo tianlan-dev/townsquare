@@ -239,7 +239,8 @@
     "name_eng": "Gargoyle",
     "firstNight": 0,
     "ability": "你以为你是一个在场的镇民角色，但其实你不是。如果该镇民死亡，你转变为对立阵营。",
-    "image": "/scripts/assets/community-chen-feng-gu-shi-shu-1e30749f/d8d5b9264d098f917249205cc06c934a4273e21258bc1da226e0fd022cc6c95e.png"
+    "image": "/scripts/assets/community-chen-feng-gu-shi-shu-1e30749f/d8d5b9264d098f917249205cc06c934a4273e21258bc1da226e0fd022cc6c95e.png",
+    "isDisguised": true
   },
   {
     "firstNightReminder": "",

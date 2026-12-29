@@ -312,7 +312,8 @@
     "remindersGlobal": [
       "是酒鬼"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "tougexiangxian111",
@@ -498,7 +499,8 @@
       "死亡",
       "限一次"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "yuanyang22",
@@ -518,6 +520,7 @@
     ],
     "firstNightReminder": "如果鸯在场，跳过鸯的恶魔信息环节，将鸯本应得知的信息告诉给爪牙。",
     "otherNightReminder": "说书人来决定当晚是否有一名善良玩家死亡。如果白天有人声称自己是爪牙并且猜测对了鸯是落难少女的话，让那个人加入邪恶阵营。",
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   }
 ]

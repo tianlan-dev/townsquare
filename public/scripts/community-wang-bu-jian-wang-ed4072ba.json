@@ -300,7 +300,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "GstoneID": "drunk"
+    "GstoneID": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "如果你死亡，在当晚恶魔可以选择两名玩家（不能选择其他恶魔）交换角色。",
@@ -449,7 +450,8 @@
     ],
     "team": "minion",
     "firstNight": 32,
-    "GstoneID": "marionette"
+    "GstoneID": "marionette",
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚*，你要选择三名玩家（所有玩家都会得知你选了谁）：他们分别秘密决定自己的生死，然后如果他们都存活则都死亡。",

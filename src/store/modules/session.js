@@ -391,6 +391,7 @@ const state = () => ({
   isBluffsDistributed: false,
   isEvilInfoDistributed: false,
   isGrimoireDistributed: false,
+  clearInfoVersion: 0,
   isUseOldOrder: {
     pithag: false,
     professor: false,
@@ -838,12 +839,18 @@ const mutations = {
   distributeGrimoire(state, { val }) {
     state.isGrimoireDistributed = val;
   },
+  setClearInfoVersion(state, version) {
+    const normalized = Number(version);
+    state.clearInfoVersion =
+      Number.isInteger(normalized) && normalized > 0 ? normalized : 0;
+  },
   clearDistributedPlayerInfo(state) {
     state.isRolesDistributed = false;
     state.isTypesDistributed = false;
     state.isBluffsDistributed = false;
     state.isEvilInfoDistributed = false;
     state.isGrimoireDistributed = false;
+    state.clearInfoVersion += 1;
   },
   setSessionId(state, sessionId) {
     state.sessionId = sessionId

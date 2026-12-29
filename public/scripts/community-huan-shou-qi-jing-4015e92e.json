@@ -342,7 +342,8 @@
       "是酒鬼"
     ],
     "team": "outsider",
-    "firstNight": 0
+    "firstNight": 0,
+    "isDisguised": true
   },
   {
     "ability": "你随时可能死亡。",
@@ -379,7 +380,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 7
+    "firstNight": 7,
+    "isDisguised": true
   },
   {
     "ability": "当你得知你死亡时，你要公开选择一名存活的玩家：如果他是邪恶的，你的阵营落败。",

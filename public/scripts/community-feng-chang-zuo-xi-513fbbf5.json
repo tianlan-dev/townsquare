@@ -289,7 +289,8 @@
     ],
     "setup": true,
     "ability": "你不知道你是酒鬼。你以为你是一个镇民角色，但其实你不是。",
-    "script": "暗流涌动"
+    "script": "暗流涌动",
+    "isDisguised": true
   },
   {
     "id": "plague_doctorTRANS",

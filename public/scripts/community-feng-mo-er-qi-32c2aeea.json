@@ -441,7 +441,8 @@
     "remindersGlobal": [
       "是提线木偶"
     ],
-    "team": "minion"
+    "team": "minion",
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。被你杀死的爪牙保留他的能力，且与他邻近的两名镇民之一中毒。[-1外来者]",

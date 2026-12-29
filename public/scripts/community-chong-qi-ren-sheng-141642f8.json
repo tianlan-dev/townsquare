@@ -164,7 +164,8 @@
     ],
     "team": "townsfolk",
     "firstNight": 0,
-    "GstoneID": "wudaozhe"
+    "GstoneID": "wudaozhe",
+    "isDisguised": true
   },
   {
     "ability": "在你首次提名玩家后，你会在当晚得知他的角色。外来者会被你的能力当作爪牙或恶魔角色。",

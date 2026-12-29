@@ -308,7 +308,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "isDisguised": true
   },
   {
     "ability": "如果你死亡，当晚爪牙和恶魔玩家可以选择变成新的爪牙和恶魔角色。",

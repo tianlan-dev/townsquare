@@ -470,7 +470,8 @@
       "是模仿",
       "已生效"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "Tendency",
@@ -512,7 +513,8 @@
     "remindersGlobal": [
       "是诱惑"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "Trappings",

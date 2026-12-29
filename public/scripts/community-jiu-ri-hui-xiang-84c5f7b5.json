@@ -249,7 +249,8 @@
     "ability": "你以为你是一个镇民角色，但其实你不是。你可能会被当作是任何阵营、任何角色。如果小于等于5名玩家存活，你会得知你是弃子。",
     "flavor": "I'm not from around here. Can you tell?",
     "otherNight": 21,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "trapper_echoes_of_the_past",

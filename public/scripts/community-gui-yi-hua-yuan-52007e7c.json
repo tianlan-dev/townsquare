@@ -220,7 +220,8 @@
     "name": "珊瑚",
     "team": "outsider",
     "ability": "你以为你是一个不在场的善良阵营身份，但其实你不是。生长：你的技能改为，你获得你认为的不在场善良阵营身份技能并得知自己是一个珊瑚。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "16_guiyihuayuan",

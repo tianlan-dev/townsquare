@@ -57,7 +57,8 @@
     "remindersGlobal": [
       "舞龙尾"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，你会得知一名善良玩家和他的角色。如果恶魔杀死了他，你也会死亡。",
@@ -371,7 +372,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "isDisguised": true
   },
   {
     "id": "prisoner",
@@ -425,7 +427,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 2300
+    "firstNight": 2300,
+    "isDisguised": true
   },
   {
     "ability": "如果你提名并处决了恶魔，你会变成邪恶的恶魔。当剩余存活玩家小于等于四人时（旅行者除外），你失去能力。",

@@ -259,7 +259,8 @@
     ],
     "team": "townsfolk",
     "firstNight": 0,
-    "image": "/scripts/assets/community-hei-ren-tai-guan-691ce56d/7933b7d382c186b704b493a5f96924bcfec94e1f6b42facbd7ecb74c3a6cd2ee.png"
+    "image": "/scripts/assets/community-hei-ren-tai-guan-691ce56d/7933b7d382c186b704b493a5f96924bcfec94e1f6b42facbd7ecb74c3a6cd2ee.png",
+    "isDisguised": true
   },
   {
     "ability": "如果你提名了痢蛭的宿主且他死于这次处决，你会变成邪恶的痢蛭。当剩余存活玩家小于等于四人时（旅行者除外），你失去能力。",
@@ -346,7 +347,8 @@
     "name_eng": "Marionette",
     "firstNight": 11,
     "ability": "你以为你是一个善良角色，但其实你不是。恶魔会知道你是提线木偶。[提线木偶会与恶魔邻座]",
-    "image": "/scripts/assets/community-hei-ren-tai-guan-691ce56d/e52f26c9cfc3aba0163cc8ff27884f5962b386b3eb31574ef52bf5b2378237a2.png"
+    "image": "/scripts/assets/community-hei-ren-tai-guan-691ce56d/e52f26c9cfc3aba0163cc8ff27884f5962b386b3eb31574ef52bf5b2378237a2.png",
+    "isDisguised": true
   },
   {
     "firstNightReminder": "痢蛭指向一名玩家。放置中毒标记，那名玩家中毒。",

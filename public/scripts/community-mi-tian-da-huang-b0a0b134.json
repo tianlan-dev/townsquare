@@ -314,7 +314,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，你要选择除你以外的一名玩家：你转变为他的阵营，即使你已醉酒或中毒，但你不知道你转变后的阵营。",
@@ -353,7 +354,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 2300
+    "firstNight": 2300,
+    "isDisguised": true
   },
   {
     "ability": "当你死亡时，会有一名玩家开始醉酒。",
@@ -399,7 +401,8 @@
         "name": "replace-character",
         "type": "reveal"
       }
-    ]
+    ],
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚，你要选择一个镇民角色：当他下一次通过自身能力获取信息时，改为得知你给出的信息。",

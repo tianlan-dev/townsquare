@@ -189,7 +189,8 @@
     "name": "患者:臆想",
     "team": "outsider",
     "ability": "你不知道你是患者:臆想。你以为你是一个在场的镇民角色，但你不是。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "14_archives_of_insanity",

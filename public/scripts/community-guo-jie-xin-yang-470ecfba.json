@@ -275,7 +275,8 @@
       "是酒鬼"
     ],
     "team": "outsider",
-    "firstNight": 0
+    "firstNight": 0,
+    "isDisguised": true
   },
   {
     "ability": "你以为你是一个恶魔，但其实你不是。恶魔知道你是疯子以及你在每个夜晚选择了哪些玩家。",
@@ -294,7 +295,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 7
+    "firstNight": 7,
+    "isDisguised": true
   },
   {
     "ability": "如果你“疯狂”地证明自己是外来者，你可能被处决。",
@@ -328,7 +330,8 @@
       "是提线木偶"
     ],
     "team": "minion",
-    "firstNight": 11
+    "firstNight": 11,
+    "isDisguised": true
   },
   {
     "ability": "会有额外的外来者在场。[+2 外来者]",

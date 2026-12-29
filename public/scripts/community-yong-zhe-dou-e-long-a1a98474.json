@@ -220,7 +220,8 @@
     "team": "outsider",
     "ability": "你以为你是勇者，但其实你不是。你拥有勇者相同的能力，但被你杀死的爪牙保留他的能力。[你与勇者不会同时在场]",
     "flavor": "这位少年因为某种原因，憧憬着成为一名出色的勇者，每天都在修行。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "18_newhero",
@@ -247,7 +248,8 @@
     "team": "outsider",
     "ability": "你不知道你是醉汉，你以为你是一个其他角色，但其实你不是。存活的恶魔(恶魔之子除外)和爪牙(仅限游戏的首个夜晚)知道你是醉汉以及你的认知，并得知你当晚的行动与获取的信息。",
     "flavor": "我是谁？我从哪里来？我要到哪里去？让我想一想，嗝～",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "17_newhero",
@@ -368,7 +370,8 @@
     "ability": "你以为你是一个善良角色，但其实你不是。每个夜晚*，必定有一名玩家死亡。爪牙与你不互认并且会得知三个伪装身份，爪牙的能力对你无效。[如果外来者在场，你与外来者邻座]",
     "flavor": "不知为何，所有见到我的动物都会瑟瑟发抖，并且眼神中透露出莫名的恐惧。",
     "otherNight": 11,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "27_newhero",

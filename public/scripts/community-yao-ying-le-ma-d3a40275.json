@@ -167,7 +167,8 @@
       "是疯子"
     ],
     "team": "outsider",
-    "firstNight": 7
+    "firstNight": 7,
+    "isDisguised": true
   },
   {
     "ability": "当你死亡时，会有一名玩家开始醉酒。",
@@ -203,7 +204,8 @@
       "是提线木偶"
     ],
     "team": "minion",
-    "firstNight": 11
+    "firstNight": 11,
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。被该能力杀死的外来者改为变成邪恶的方古且你代替他死亡，但每局游戏仅能成功转化一次。[+1外来者]",

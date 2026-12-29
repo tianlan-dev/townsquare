@@ -213,7 +213,8 @@
     "ability": "你不知道你是酒鬼。你以为你是一个镇民角色，但其实你不是。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "tb"
+    "edition": "tb",
+    "isDisguised": true
   },
   {
     "id": "recluse",
@@ -635,7 +636,8 @@
     "ability": "你以为你是一个恶魔，但其实你不是。恶魔知道你是疯子以及你在每个夜晚选择了哪些玩家。",
     "firstNight": 19,
     "otherNight": 45,
-    "edition": "bmr"
+    "edition": "bmr",
+    "isDisguised": true
   },
   {
     "id": "godfather",
@@ -2051,7 +2053,8 @@
     "ability": "你以为你是一个善良角色，但其实你不是。恶魔会知道你是提线木偶。[提线木偶会与恶魔邻座]",
     "firstNight": 23,
     "otherNight": 0,
-    "edition": "exp"
+    "edition": "exp",
+    "isDisguised": true
   },
   {
     "id": "psychopath",
@@ -2596,7 +2599,8 @@
     "ability": "你以为你是一个外来者，但你实际上不是。如果有邪恶玩家的能力选择或影响了你，你会立即变成一个不在场的镇民角色。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "hdcs"
+    "edition": "hdcs",
+    "isDisguised": true
   },
   {
     "id": "xizi",

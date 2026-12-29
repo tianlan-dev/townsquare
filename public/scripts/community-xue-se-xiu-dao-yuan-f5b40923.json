@@ -199,7 +199,8 @@
     "name": "狂信者",
     "team": "outsider",
     "ability": "你不知道自己是狂信者，你以为自己是一个镇民、爪牙或者恶魔角色。恶魔可能知道你的角色和行动。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "23_xiudao111",
@@ -271,7 +272,8 @@
     "ability": "[你以为你是一个镇民角色，一名镇民以为自己是一个爪牙或外来者] 如果你被处决，那名镇民寻回自己的角色。即使你死了。",
     "attribution": "一场假面舞会正在召开。",
     "otherNight": 3,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "4_xiudao111",
@@ -342,7 +344,8 @@
     "team": "demon",
     "ability": "你以为你是一个善良的镇民。爪牙们知道你是什么角色，并且代替你获得恶魔信息。每个夜晚*，说书人选择至多三名玩家，他们死亡。如果剩余三名玩家存活（不计旅行者），今天死于处决的一方获胜。",
     "otherNight": 8,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "2_xiudao111",

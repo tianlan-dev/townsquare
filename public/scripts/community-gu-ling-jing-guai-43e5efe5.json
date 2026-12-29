@@ -156,7 +156,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "imageAlt": "drunk"
+    "imageAlt": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "恶魔的负面能力对你无效。",
@@ -250,7 +251,8 @@
     ],
     "team": "outsider",
     "firstNight": 7,
-    "imageAlt": "lunatic"
+    "imageAlt": "lunatic",
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚*，你要选择两名玩家：他们当晚不会死亡，但其中一人会醉酒到下个黄昏。",

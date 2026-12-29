@@ -176,11 +176,11 @@ const actions = {
       }));
       commit("setFabled", { fabled: [] });
     }
-    commit("set", players);
-    commit("setBluff");
     if (!rootState.session.isSpectator) {
       commit("session/clearDistributedPlayerInfo", null, { root: true });
     }
+    commit("set", players);
+    commit("setBluff");
   },
   realivePlayers({ state, commit }) {
     state.players.forEach((player) => {

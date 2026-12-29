@@ -228,7 +228,8 @@
       "是阴阳先生"
     ],
     "setup": true,
-    "image": "/scripts/assets/community-xue-se-feng-hua-d29de4d2/14d74533fe00bbc8606b304c5d11325759bb9eed87bfab43c21bb942ef0e2c42.png"
+    "image": "/scripts/assets/community-xue-se-feng-hua-d29de4d2/14d74533fe00bbc8606b304c5d11325759bb9eed87bfab43c21bb942ef0e2c42.png",
+    "isDisguised": true
   },
   {
     "id": "90007db7-a6e9-4f77-88d3-8c57d557da5e",
@@ -259,7 +260,8 @@
     "remindersGlobal": [
       "是酒鬼"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "5ad60f09-d31b-46b7-90dc-24d3f81928a5",
@@ -281,7 +283,8 @@
     "remindersGlobal": [
       "是疯子"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "c7ae2fd3-9dcd-4744-a786-037d0a530d87",

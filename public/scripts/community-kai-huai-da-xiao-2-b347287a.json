@@ -310,7 +310,8 @@
     ],
     "team": "outsider",
     "firstNight": 7,
-    "GstoneID": "lunatic"
+    "GstoneID": "lunatic",
+    "isDisguised": true
   },
   {
     "ability": "你随时可能死亡。",
@@ -365,7 +366,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "GstoneID": "drunk"
+    "GstoneID": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "如果你死亡，说书人获得一个不在场的爪牙能力。",
@@ -478,7 +480,8 @@
     ],
     "team": "minion",
     "firstNight": 32,
-    "GstoneID": "marionette"
+    "GstoneID": "marionette",
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，你会得知一段秘密短语。每次你在白天公开说出这段短语，当天便可能会有一名玩家在这之后死亡。",

@@ -67,7 +67,8 @@
     "name": "乐乐",
     "team": "townsfolk",
     "ability": "你以为你是格格巫，但其实你不是。如果你与格格巫交换了角色，你不会得知你变化后的阵营或角色。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "5_la",

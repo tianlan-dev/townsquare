@@ -41,7 +41,8 @@
     "edition": "custom",
     "flavor": "“我是个只在社交场合里~嗝儿~喝酒的人，亲爱的。\r\n但无可否认，我是一个非常~嗝儿~擅长社交的人。”\r\n（英文维基上的背景描述与角色详解中的不同，此处也一并贴出。见下）\r\n“这完全合乎~嗝儿~逻辑。我知道的是狄亚哈特小姐是个占卜师。狄亚哈特夫人则发誓詹金斯是她的管家。得出这样的推论非常~嗝儿~简单。”",
     "image": "/scripts/assets/community-yun-yun-zhong-sheng-5559755c/d7df920be28262ff7e94b3ff46d718639a2de05a2883f2bedd831a995963b56c.png",
-    "imageAlt": "drunk"
+    "imageAlt": "drunk",
+    "isDisguised": true
   },
   {
     "id": "scarletwomanc5559755c",
@@ -312,7 +313,8 @@
     "edition": "custom",
     "flavor": "“道从本心，众生平等。六道轮回，一叶障目。”",
     "image": "/scripts/assets/community-yun-yun-zhong-sheng-5559755c/7933b7d382c186b704b493a5f96924bcfec94e1f6b42facbd7ecb74c3a6cd2ee.png",
-    "imageAlt": "wudaozhe"
+    "imageAlt": "wudaozhe",
+    "isDisguised": true
   },
   {
     "id": "bianlianshic5559755c",

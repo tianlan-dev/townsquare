@@ -116,7 +116,8 @@
       "是酒蒙子"
     ],
     "setup": true,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "jiufengzi_feibo",
@@ -135,7 +136,8 @@
       "选择"
     ],
     "setup": true,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "jiutu_feibo",

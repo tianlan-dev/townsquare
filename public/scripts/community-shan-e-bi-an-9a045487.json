@@ -218,7 +218,8 @@
     "ability": "你不知道你是游魂。你以为你是一个其他善良角色，但其实你不是，即使你已死亡。首个游魂死亡时，会有一名镇民在当晚变为游魂。",
     "flavor": "My past life is no more and yet still remains. I am hollow... and alone.",
     "otherNight": 5,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "hex_beyondgoodandevilv3",

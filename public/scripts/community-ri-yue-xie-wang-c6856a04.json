@@ -262,7 +262,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "imageAlt": "drunk"
+    "imageAlt": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，你要选择除你以外的一名玩家：除首个夜晚以外，当他被邪恶玩家的能力选择或影响时，你会在当晚死亡。",
@@ -374,7 +375,8 @@
     ],
     "team": "minion",
     "firstNight": 3200,
-    "imageAlt": "marionette"
+    "imageAlt": "marionette",
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚，你要选择一个镇民角色：当他下一次通过自身能力获取信息时，改为得知你给出的信息。",

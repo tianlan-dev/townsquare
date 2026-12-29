@@ -306,7 +306,8 @@
     "name": "吉德罗·洛哈特",
     "team": "outsider",
     "ability": "你以为你是一个镇民角色，但其实你不是。每当你声称使用了或试图使用你没有的能力时，可能会有不好的事情发生。",
-    "flavor": "Uh, the point is, uh, you can no longer feel any pain. And, very clearly, the bones are not broken."
+    "flavor": "Uh, the point is, uh, you can no longer feel any pain. And, very clearly, the bones are not broken.",
+    "isDisguised": true
   },
   {
     "id": "nagini_hp2_2",

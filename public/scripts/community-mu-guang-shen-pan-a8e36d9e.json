@@ -200,7 +200,8 @@
     "ability": "你不知道你是死亡骑士，你以为你是一个镇民角色。当你首次死亡时，你在下一个黎明作为你认知的镇民复活。",
     "flavor": "也许是入夜太长睡过了头，也许是说书人忘了唤醒我。死亡骑士总是隐瞒自己的复生秘诀。",
     "otherNight": 22,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "12_wow",

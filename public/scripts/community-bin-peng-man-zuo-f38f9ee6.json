@@ -193,7 +193,8 @@
     "team": "outsider",
     "ability": "你以为你是一个镇民角色。如果他存活，提名你的镇民玩家在当晚会变成渡鸦信使，你变成认知的角色。",
     "otherNight": 2,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "15_binpengmanzuo",

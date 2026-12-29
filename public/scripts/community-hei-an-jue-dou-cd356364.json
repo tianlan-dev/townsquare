@@ -223,7 +223,8 @@
     "name": "渊潜者",
     "team": "outsider",
     "ability": "你不知道你是渊潜者。你以为你是一个善良角色，但其实你不是。你会被当作邪恶阵营、爪牙角色或恶魔角色。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "12_darkduel",

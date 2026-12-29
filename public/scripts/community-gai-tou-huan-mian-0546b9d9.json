@@ -171,7 +171,8 @@
     "remindersGlobal": [
       "是阴阳先生"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "4d52b549-66ba-469c-9e9c-80da20007545",
@@ -246,7 +247,8 @@
     "remindersGlobal": [
       "是不良帅"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "caf5a589-07a0-4d01-816a-e811aa7b661a",
@@ -283,7 +285,8 @@
       "被选择3",
       "是疯子"
     ],
-    "setup": false
+    "setup": false,
+    "isDisguised": true
   },
   {
     "id": "8a95367d-f558-4a43-ad32-2d81ad5fb5ab",
@@ -301,7 +304,8 @@
     "remindersGlobal": [
       "是酒鬼"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "bc1ca805-26bc-4c1f-bfc2-5e498a29b23e",

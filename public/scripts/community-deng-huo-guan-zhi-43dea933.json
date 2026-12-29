@@ -234,7 +234,8 @@
     "ability": "你以为你是一个镇民，且拥有那个角色的能力。如果你被处决，你的阵营落败。首个夜晚，一名镇民得知你是无辜者。第二个夜晚，他变为无辜者。",
     "firstNight": 17,
     "otherNight": 3,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "16_blackout",

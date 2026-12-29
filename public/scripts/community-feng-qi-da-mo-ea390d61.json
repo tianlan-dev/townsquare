@@ -179,7 +179,8 @@
     "team": "outsider",
     "ability": "你以为你是一个镇民，但其实你不是。 一名恶魔玩家得知落魄王子以为的镇民角色，并且他可以决定你获得的信息和通知。",
     "firstNight": 12000,
-    "otherNight": 13
+    "otherNight": 13,
+    "isDisguised": true
   },
   {
     "id": "15_fengqidamo",

@@ -473,7 +473,8 @@
       "醉酒"
     ],
     "team": "outsider",
-    "firstNight": 5001
+    "firstNight": 5001,
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，你得知一名善良玩家与一名邪恶玩家。如果他们之一死亡，你在当晚转换阵营，即使你已死亡。",

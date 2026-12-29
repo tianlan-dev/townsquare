@@ -246,7 +246,8 @@
       "是悟道者"
     ],
     "firstNight": 0,
-    "otherNight": 0
+    "otherNight": 0,
+    "isDisguised": true
   },
   {
     "image": "/scripts/assets/community-ge-huai-gui-tai-a2c7faf5/8f7dea0d64b84a34c190bad4559dcb6b861d64b8c43354cba3256c189823f2a9.png",
@@ -283,7 +284,8 @@
       "是疯子"
     ],
     "firstNight": 7,
-    "otherNight": 7
+    "otherNight": 7,
+    "isDisguised": true
   },
   {
     "image": "/scripts/assets/community-ge-huai-gui-tai-a2c7faf5/103f88685008795e7b4ba250d368e571b6476e1eae9c923d56fa77b98b12a946.png",
@@ -387,7 +389,8 @@
       "是提线木偶"
     ],
     "firstNight": 9,
-    "otherNight": 0
+    "otherNight": 0,
+    "isDisguised": true
   },
   {
     "image": "/scripts/assets/community-ge-huai-gui-tai-a2c7faf5/80125855e417fc61a3350eb1b22329a401869d4f20b0ea50a825133779393cda.png",

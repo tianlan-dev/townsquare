@@ -190,6 +190,7 @@ const customRole = {
   team: "townsfolk",
   isCustom: true,
   imageAlt: "",
+  isDisguised: false,
 };
 
 export default new Vuex.Store({
@@ -344,6 +345,7 @@ export default new Vuex.Store({
       commit("session/setReconnecting", false);
       commit("session/clearVoteHistory", []);
       commit("session/endStorytelling");
+      commit("session/setClearInfoVersion", 0);
       commit("session/setPlayerVotes", 1);
       commit("session/setSecretVote", false);
       commit("session/setIsReview", false);
@@ -486,12 +488,16 @@ export default new Vuex.Store({
           return role;
         })
         // map existing roles to base definition or pre-populate custom roles to ensure all properties
-        .map(
-          (role) =>
-            rolesJSONbyId.get(role.id) ||
-            state.roles.get(role.id) ||
-            Object.assign({}, customRole, role),
-        )
+        .map((role) => {
+          const existing =
+            rolesJSONbyId.get(role.id) || state.roles.get(role.id);
+          if (existing) {
+            return role.isDisguised && !existing.isDisguised
+              ? { ...existing, isDisguised: true }
+              : existing;
+          }
+          return Object.assign({}, customRole, role);
+        })
         // default empty icons and placeholders, clean up firstNight / otherNight
         .map((role) => {
           if (rolesJSONbyId.get(role.id)) return role;

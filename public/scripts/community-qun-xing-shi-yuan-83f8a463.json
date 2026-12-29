@@ -236,7 +236,8 @@
     "name": "阴阳先生",
     "team": "townsfolk",
     "ability": "你以为你是一个外来者，但其实你不是。 当邪恶玩家被处决时，你变成一个不在场的镇民角色。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "d0fc421d-6f44-4eec-99fc-90505973763e1",
@@ -285,7 +286,8 @@
       "死亡"
     ],
     "setup": true,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "10_gj2",
@@ -339,7 +341,8 @@
     "team": "minion",
     "ability": "你以为你是一个其它爪牙。在你的首个夜晚，与你邻近的镇民之一加入邪恶阵营。",
     "firstNight": 25000,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "+1ma",

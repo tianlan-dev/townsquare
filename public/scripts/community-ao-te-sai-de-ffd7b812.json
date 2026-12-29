@@ -240,7 +240,8 @@
     "team": "townsfolk",
     "ability": "你以为你是一个外来者，但其实你不是。 当邪恶玩家被处决时，你变成一个不在场的镇民角色。",
     "image": "/scripts/assets/community-ao-te-sai-de-ffd7b812/14d74533fe00bbc8606b304c5d11325759bb9eed87bfab43c21bb942ef0e2c42.png",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "wojiushitukuai111",

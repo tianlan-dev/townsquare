@@ -228,7 +228,8 @@
     "team": "outsider",
     "ability": "你以为你是一个在场的镇民角色，但其实你不是。如果该镇民死亡，你转变为对立阵营。",
     "otherNight": 13,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "9_spacebound",
@@ -365,7 +366,8 @@
     "flavor": "六月晴朗夜空中的25万英里，你的目标在哪里？",
     "firstNight": 13,
     "otherNight": 9,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "27_spacebound",

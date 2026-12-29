@@ -142,8 +142,13 @@ export default {
           })
           .catch(() => ({ ok: false }));
         if (result.ok) {
-          this.$store.commit("session/setSpectator", true);
-          this.$store.commit("toggleGrimoire", false);
+          const isStoryteller = result.role === "storyteller";
+          this.$store.commit("session/setSpectator", !isStoryteller);
+          if (!isStoryteller) {
+            this.$store.commit("session/setClearInfoVersion", 0);
+            this.$store.commit("players/clearKnownInfo");
+            this.$store.commit("toggleGrimoire", false);
+          }
           this.$store.commit("session/setSessionId", result.roomCode);
         } else {
           this.$store.dispatch("resetRoomState");

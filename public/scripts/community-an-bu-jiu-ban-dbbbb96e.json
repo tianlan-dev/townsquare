@@ -240,7 +240,8 @@
       "是酒鬼"
     ],
     "setup": true,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "lifashi_tpi",
@@ -359,7 +360,8 @@
       "是提线木偶"
     ],
     "setup": true,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "woliu_tpi",

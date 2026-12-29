@@ -202,7 +202,8 @@
     "team": "outsider",
     "ability": "你以为你是一个在场镇民，但其实你不是。该角色的玩家会知道瘾君子在场。如果你们之中其中一人“疯狂”证明瘾君子在场，你们可能都会死亡。",
     "firstNight": 11,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "wimp_ravenswoodhigh",

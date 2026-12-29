@@ -180,7 +180,8 @@
     "name": "小王子",
     "team": "townsfolk",
     "ability": "你以为你是一个外来者角色，但你不是。当你对“一件与你无关的事”疯狂时，今天说书人会宣布“小王子找到了他的玫瑰”；如果这件事是错误的则改为宣布“小王子失去了他的狐狸”，并且你变为你认为的那个外来者角色。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "16_bbb",
@@ -228,7 +229,8 @@
     "name": "愚者",
     "team": "outsider",
     "ability": "你以为你是一名具有假面的镇民角色，但其实你不是。当你成功触发该角色拥有的剧幕时，说书人会宣布“愚者，行为古怪”。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "20_bbb",

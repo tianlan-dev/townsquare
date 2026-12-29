@@ -213,7 +213,8 @@
     "name": "石像鬼↧",
     "team": "outsider",
     "ability": "你以为你是一个在场的镇民角色，但其实你不是。 如果该镇民死亡，你转变为对立阵营。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "17_antutaoshan",

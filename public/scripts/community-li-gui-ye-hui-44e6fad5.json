@@ -200,7 +200,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "imageAlt": "drunk"
+    "imageAlt": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "每局游戏限一次，你可以在白天时公开选择一名玩家：如果他是恶魔，他死亡。",
@@ -297,7 +298,8 @@
     ],
     "team": "outsider",
     "firstNight": 7,
-    "imageAlt": "lunatic"
+    "imageAlt": "lunatic",
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚*，你要选择一名玩家并猜测他的角色：如果你猜错了，你会死亡。",

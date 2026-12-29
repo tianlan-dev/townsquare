@@ -185,7 +185,8 @@
     ],
     "setup": true,
     "ability": "你以为你是一个外来者，但你实际上不是。如果一名爪牙死于处决，你会在当晚变成一个不在场的镇民角色。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "nichen0",

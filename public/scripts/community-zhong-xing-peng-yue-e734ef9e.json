@@ -363,7 +363,8 @@
     "ability": "你以为你是一个善良角色。每个夜晚*，如果没有死亡的“凶星”，会有一名玩家死亡。如果你在夜晚死亡，存活且距离你最近的“凶星”会变为“绮月”，但每局游戏仅能成功转化一次。[你的爪牙都是凶星]",
     "firstNight": 0,
     "otherNight": 10,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "1_zxpy",
@@ -382,7 +383,8 @@
     "ability": "你以为你是一个善良角色。 你会在死亡的当晚得知恶魔。每个夜晚*，所有死亡的凶星共同被唤醒，选择一名玩家：他死亡。[邪恶玩家均不邻座]",
     "firstNight": 0,
     "otherNight": 5,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "3_zxpy",

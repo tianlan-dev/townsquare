@@ -280,7 +280,8 @@
     ],
     "team": "townsfolk",
     "firstNight": 0,
-    "GstoneID": "wudaozhe"
+    "GstoneID": "wudaozhe",
+    "isDisguised": true
   },
   {
     "ability": "如果你提名并处决了恶魔，你会变成邪恶的恶魔。当剩余存活玩家小于等于四人时（旅行者除外），你失去能力。",
@@ -337,7 +338,8 @@
     ],
     "team": "outsider",
     "firstNight": 0,
-    "GstoneID": "drunk"
+    "GstoneID": "drunk",
+    "isDisguised": true
   },
   {
     "ability": "如果你是对你的阵营落败负最大责任的人，你转变阵营并获胜，即使你已死亡。",

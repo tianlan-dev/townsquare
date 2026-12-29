@@ -341,7 +341,8 @@
       "死亡"
     ],
     "team": "outsider",
-    "firstNight": 0
+    "firstNight": 0,
+    "isDisguised": true
   },
   {
     "ability": "在你的首个夜晚，说书人会秘密给你一个“任务”，如果你完成了它，你会获得一个可能打破规则的能力。",

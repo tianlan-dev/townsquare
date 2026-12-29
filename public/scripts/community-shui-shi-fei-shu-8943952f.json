@@ -103,7 +103,8 @@
     ],
     "setup": false,
     "ability": "你以为自己是一个镇民角色。首个夜晚，你会得知自己是飞鼠，即使你不是。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "xiaobaob11ao",
@@ -162,6 +163,7 @@
       "是飞鼠"
     ],
     "team": "demon",
-    "firstNight": 0
+    "firstNight": 0,
+    "isDisguised": true
   }
 ]

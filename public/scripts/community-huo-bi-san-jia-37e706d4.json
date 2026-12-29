@@ -140,7 +140,8 @@
       "是酒鬼"
     ],
     "firstNight": 0,
-    "otherNight": 0
+    "otherNight": 0,
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚限一次，所有玩家在使用自身能力选择邪恶玩家时会改为选中你，即使你已死亡。",
@@ -176,7 +177,8 @@
     "name_eng": "Lunatic",
     "firstNight": 7,
     "ability": "你以为你是一个恶魔，但其实你不是。恶魔知道你是疯子以及你在每个夜晚选择了哪些玩家。",
-    "image": "/scripts/assets/community-huo-bi-san-jia-37e706d4/4f0bbf9b4081c01f19c0a40b69167028f8d263d210b7adca45877b899d8d7678.png"
+    "image": "/scripts/assets/community-huo-bi-san-jia-37e706d4/4f0bbf9b4081c01f19c0a40b69167028f8d263d210b7adca45877b899d8d7678.png",
+    "isDisguised": true
   },
   {
     "image": "/scripts/assets/community-huo-bi-san-jia-37e706d4/68d080f78ab8dff34e6cd266c844bfcbc3d2a011eecf0eeae0d02bf7496ae1f2.png",
@@ -210,7 +212,8 @@
       "是提线木偶"
     ],
     "firstNight": 9,
-    "otherNight": 0
+    "otherNight": 0,
+    "isDisguised": true
   },
   {
     "image": "/scripts/assets/community-huo-bi-san-jia-37e706d4/80125855e417fc61a3350eb1b22329a401869d4f20b0ea50a825133779393cda.png",

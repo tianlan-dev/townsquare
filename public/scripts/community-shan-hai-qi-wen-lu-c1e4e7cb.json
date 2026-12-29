@@ -247,7 +247,8 @@
     "team": "outsider",
     "ability": "你以为你是个不在场的镇民角色，其实你不是。当你死亡时，你得知自己是谁，然后邻近两名善良玩家醉酒。",
     "otherNight": 16,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "18_shanhaiqiwenlu",

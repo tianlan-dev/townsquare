@@ -249,7 +249,8 @@
     "remindersGlobal": [
       "是酒鬼"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "wocaishiemo111",
@@ -268,7 +269,8 @@
     "remindersGlobal": [
       "是疯子"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "dshuangshengzi",
@@ -281,7 +283,8 @@
       "是双生子",
       "醉酒"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "yemanren",

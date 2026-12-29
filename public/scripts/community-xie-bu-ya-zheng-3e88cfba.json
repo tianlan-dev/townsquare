@@ -118,7 +118,8 @@
     "remindersGlobal": [
       "是悟道者"
     ],
-    "setup": true
+    "setup": true,
+    "isDisguised": true
   },
   {
     "id": "2ccd6d15-2e7c-42bc-89dd-2f15e98be620",
@@ -168,7 +169,8 @@
       "被选择3",
       "是疯子"
     ],
-    "setup": false
+    "setup": false,
+    "isDisguised": true
   },
   {
     "id": "cd94427c-1142-4ccb-850f-7db40d736f9d",

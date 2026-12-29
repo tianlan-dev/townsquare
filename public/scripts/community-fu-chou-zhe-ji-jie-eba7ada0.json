@@ -448,7 +448,8 @@
         "type": "selection"
       }
     ],
-    "team": "outsider"
+    "team": "outsider",
+    "isDisguised": true
   },
   {
     "ability": "每个夜晚，你可以选择一名善良玩家：与他邻近的两名存活的镇民中毒直到下个黄昏，随后他会得知被洛基选择。如果他明天“疯狂”地证明自己被洛基选择，他可能被处决。",

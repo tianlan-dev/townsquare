@@ -23,7 +23,8 @@
     "name": "锁匠",
     "team": "townsfolk",
     "ability": "你以为你是一个外来者，但其实你不是。 当你首次被处决时，你不会死亡直到下个黎明。",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "1_shangsuofangjian",
@@ -184,7 +185,8 @@
     "name": "舞龙尾",
     "team": "townsfolk",
     "ability": "你不知道你是舞龙尾，你以为你是其他镇民角色。如果你和舞龙头之间的其他玩家都已死亡，这些玩家变成舞龙身并复活，在此之前你只会死于处决。[+舞龙头]",
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "13_shangsuofangjian",
@@ -237,7 +239,8 @@
     "team": "outsider",
     "ability": "你不知道你是醉汉，你以为你是一个其他角色，但其实你不是。存活的恶魔和爪牙(仅限游戏的首个夜晚，玩偶除外)知道你是醉汉以及你的认知，并得知你当晚的行动与获取的信息。",
     "firstNight": 3001,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "17_shangsuofangjian",
@@ -303,7 +306,8 @@
     "team": "minion",
     "ability": "你以为你是一个善良角色，但其实你不是。如果你被恶魔杀死，恶魔要选择一名玩家：他变成玩偶。[玩偶会与恶魔邻座]",
     "otherNight": 9,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "22_shangsuofangjian",

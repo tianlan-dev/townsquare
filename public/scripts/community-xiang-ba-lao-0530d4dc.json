@@ -346,7 +346,8 @@
       "醉酒"
     ],
     "setup": true,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "diannong_wanxiangxingqi",
@@ -371,7 +372,8 @@
       "是醉汉"
     ],
     "setup": false,
-    "edition": "custom"
+    "edition": "custom",
+    "isDisguised": true
   },
   {
     "id": "wuyazui_liuzhongqi",
