@@ -22,72 +22,74 @@
       :style="{ backgroundImage: `url('${background}')` }"
     ></div>
     <div class="backdrop"></div>
-    <transition-group name="toast" tag="div" class="presence-notices">
-      <div
-        v-for="notification in notifications"
-        :key="notification.id"
-        class="presence-notice"
-      >
-        {{ notification.text }}
-      </div>
-    </transition-group>
-    <transition name="toast">
-      <div v-if="showDeliveryBanner" class="delivery-status-banner">
-        <div class="delivery-status-content">
-          <div class="delivery-status-title">
-            等待送达（{{ pendingDeliveryLabels.length }}人）：{{
-              pendingDeliveryLabels.join("、")
-            }}
-          </div>
-          <div class="delivery-status-hint">
-            对方亮屏或重连后将自动补发，无需手动重发
-          </div>
-        </div>
-        <button
-          type="button"
-          class="delivery-status-close"
-          @click="hideDeliveryBanner"
+    <div class="top-floating-stack">
+      <transition-group name="toast" tag="div" class="presence-notices">
+        <div
+          v-for="notification in notifications"
+          :key="notification.id"
+          class="presence-notice"
         >
-          隐藏
-        </button>
-      </div>
-    </transition>
-    <transition name="toast">
-      <div v-if="showSeatGuideBanner" class="seat-guide-banner">
-        <div class="seat-guide-header">
-          <div class="seat-guide-text">
-            你尚未入座，点击任意空座位即可坐下
-          </div>
-          <div class="seat-guide-actions">
-            <button
-              type="button"
-              class="seat-guide-btn primary"
-              @click="toggleQuickSeatPicker"
-            >
-              {{ isQuickSeatPickerOpen ? "收起座号" : "选座位号" }}
-            </button>
-            <button
-              type="button"
-              class="seat-guide-btn"
-              @click="hideSeatGuideBanner"
-            >
-              隐藏
-            </button>
-          </div>
+          {{ notification.text }}
         </div>
-        <div v-if="isQuickSeatPickerOpen" class="seat-guide-picker">
+      </transition-group>
+      <transition name="toast">
+        <div v-if="showDeliveryBanner" class="delivery-status-banner">
+          <div class="delivery-status-content">
+            <div class="delivery-status-title">
+              等待送达（{{ pendingDeliveryLabels.length }}人）：{{
+                pendingDeliveryLabels.join("、")
+              }}
+            </div>
+            <div class="delivery-status-hint">
+              对方亮屏或重连后将自动补发，无需手动重发
+            </div>
+          </div>
           <button
-            v-for="seat in vacantSeats"
-            :key="seat.index"
             type="button"
-            class="seat-pick-btn"
-            @click="quickClaimSeat(seat.index)"
+            class="delivery-status-close"
+            @click="hideDeliveryBanner"
           >
-            {{ seat.seat }}号位
+            隐藏
           </button>
         </div>
-      </div>
-    </transition>
+      </transition>
+      <transition name="toast">
+        <div v-if="showSeatGuideBanner" class="seat-guide-banner">
+          <div class="seat-guide-header">
+            <div class="seat-guide-text">
+              你尚未入座，点击任意空座位即可坐下
+            </div>
+            <div class="seat-guide-actions">
+              <button
+                type="button"
+                class="seat-guide-btn primary"
+                @click="toggleQuickSeatPicker"
+              >
+                {{ isQuickSeatPickerOpen ? "收起座号" : "选座位号" }}
+              </button>
+              <button
+                type="button"
+                class="seat-guide-btn"
+                @click="hideSeatGuideBanner"
+              >
+                隐藏
+              </button>
+            </div>
+          </div>
+          <div v-if="isQuickSeatPickerOpen" class="seat-guide-picker">
+            <button
+              v-for="seat in vacantSeats"
+              :key="seat.index"
+              type="button"
+              class="seat-pick-btn"
+              @click="quickClaimSeat(seat.index)"
+            >
+              {{ seat.seat }}号位
+            </button>
+          </div>
+        </div>
+      </transition>
+    </div>
     <TownInfo
       v-if="showTownInfo"
       :show-details="!session.nomination"
@@ -609,45 +611,54 @@ ul {
   transition: none;
 }
 
-.presence-notices {
+.top-floating-stack {
   position: fixed;
   top: max(14px, env(safe-area-inset-top));
   left: 50%;
   z-index: 1000;
-  width: min(520px, calc(100vw - 24px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(560px, calc(100vw - 24px));
   transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.presence-notices {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
   pointer-events: none;
 }
 
 .presence-notice {
   position: relative;
-  width: 100%;
-  margin: 0 0 8px;
-  padding: 8px 16px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  border-radius: 8px;
-  background: rgba(15, 18, 22, 0.88);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  width: auto;
+  max-width: 100%;
+  padding: 5px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(15, 18, 22, 0.86);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
   color: white;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: bold;
-  line-height: 1.35;
+  line-height: 1.3;
   text-align: center;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(6px);
 }
 
 .delivery-status-banner {
-  position: fixed;
-  top: max(14px, env(safe-area-inset-top));
-  left: 50%;
-  z-index: 999;
+  position: relative;
   display: flex;
   align-items: center;
   gap: 12px;
-  width: min(560px, calc(100vw - 24px));
+  width: 100%;
   padding: 9px 14px;
-  transform: translateX(-50%);
   border: 1px solid rgba(255, 196, 87, 0.55);
   border-radius: 8px;
   background: rgba(24, 18, 12, 0.92);
@@ -692,13 +703,9 @@ ul {
 }
 
 .seat-guide-banner {
-  position: fixed;
-  top: max(14px, env(safe-area-inset-top));
-  left: 50%;
-  z-index: 998;
-  width: min(520px, calc(100vw - 24px));
+  position: relative;
+  width: 100%;
   padding: 9px 14px;
-  transform: translateX(-50%);
   border: 1px solid rgba(110, 193, 255, 0.55);
   border-radius: 8px;
   background: rgba(12, 22, 34, 0.92);
@@ -709,6 +716,19 @@ ul {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
   backdrop-filter: blur(6px);
   pointer-events: auto;
+}
+
+@media screen and (max-width: 767.98px) {
+  .top-floating-stack {
+    top: calc(max(10px, env(safe-area-inset-top)) + 48px);
+    width: calc(100vw - 20px);
+    gap: 6px;
+  }
+
+  .presence-notice {
+    padding: 4px 12px;
+    font-size: 0.76rem;
+  }
 }
 
 .seat-guide-header {

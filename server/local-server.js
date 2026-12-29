@@ -1274,16 +1274,12 @@ function broadcastRoomAll(room, command, params, feedback = false) {
 
 function announcePresence(room, socket, action, name) {
   const playerName = displayName(name);
-  socket.displayName = playerName;
-  const payload = {
+  if (socket) socket.displayName = playerName;
+  if (!room || !isHostOnline(room) || room.host === socket) return;
+  send(room.host, "presenceNotice", {
     action,
     name: playerName,
-  };
-  if (action === "leave") {
-    broadcastRoom(room, socket, "presenceNotice", payload);
-  } else {
-    broadcastRoomAll(room, "presenceNotice", payload);
-  }
+  });
 }
 
 function registerPresence(room, socket, name) {

@@ -856,6 +856,7 @@ class LiveSession {
   }
 
   _handlePresenceNotice({ action, name } = {}) {
+    if (this._isSpectator) return;
     const playerName = String(name || "玩家").trim() || "玩家";
     const id = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     if (action === "join") {
@@ -871,7 +872,7 @@ class LiveSession {
     } else {
       return;
     }
-    setTimeout(() => this._store.commit("removeNotification", id), 3500);
+    setTimeout(() => this._store.commit("removeNotification", id), 2200);
   }
 
   async showInputModal({ inputType, inputModal, inputData }) {

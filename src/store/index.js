@@ -548,6 +548,9 @@ export default new Vuex.Store({
     toggleForwardEvilInfo: toggle("isForwardEvilInfo"),
     addNotification(state, notification) {
       state.notifications.push(notification);
+      if (state.notifications.length > 2) {
+        state.notifications.splice(0, state.notifications.length - 2);
+      }
     },
     removeNotification(state, id) {
       state.notifications = state.notifications.filter(
