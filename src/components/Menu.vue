@@ -26,6 +26,15 @@
         <font-awesome-icon icon="book-dead" />
         {{ session.voteHistory.length }}
       </span>
+      <span
+        class="hide-roles-toggle"
+        :class="{ active: grimoire.isPublic }"
+        v-show="players.length"
+        @click="toggleGrimoire"
+        :title="grimoire.isPublic ? '显示角色 (G)' : '隐藏角色 (G)'"
+      >
+        <font-awesome-icon :icon="grimoire.isPublic ? 'eye-slash' : 'eye'" />
+      </span>
     </div>
     <span
       class="session"
@@ -132,13 +141,6 @@
                 :class="{ locked: isStoryPreparation || session.isReview }"
               >
                 发送角色
-              </li>
-              <li
-                v-if="isOnlineStoryteller"
-                @click="distributeTypeAsk"
-                :class="{ locked: isStoryPreparation || session.isReview }"
-              >
-                发送角色类型
               </li>
               <li
                 v-if="isOnlineStoryteller"
@@ -435,9 +437,18 @@
         <label>是否同时给恶魔（疯子）发送伪装身份？</label>
         <input type="checkbox" v-model="isSendingBluff" class="checkbox" />
       </span>
-      <div>
+      <div class="dialog-actions">
         <button @click="distributeRoles(true)">确定</button>
         <button @click="distributeRoles(false)">取消</button>
+      </div>
+      <div class="dialog-secondary">
+        <button
+          type="button"
+          class="secondary-action"
+          @click="distributeTypeAsk"
+        >
+          仅发送角色类型（盲玩）
+        </button>
       </div>
     </div>
     <div v-if="distributingBluffs" class="dialog">
@@ -1915,7 +1926,8 @@ export default {
   z-index: 3;
 
   .nomlog-summary,
-  .review-details-summary {
+  .review-details-summary,
+  .hide-roles-toggle {
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -1931,6 +1943,14 @@ export default {
     font-size: clamp(12px, 1.2vw, 14px);
     line-height: 1.15;
     white-space: nowrap;
+  }
+
+  .hide-roles-toggle {
+    &.active {
+      color: #ffd166;
+      background: rgba(255, 209, 102, 0.16);
+      box-shadow: 0 0 0 1px rgba(255, 209, 102, 0.75);
+    }
   }
 
   .review-details-summary {
@@ -2158,5 +2178,26 @@ export default {
 .dialog .checkbox {
   width: 20px;
   height: 20px;
+}
+
+.dialog .dialog-secondary {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.dialog .secondary-action {
+  padding: 4px 10px;
+  font-size: 0.82em;
+  color: rgba(255, 255, 255, 0.72);
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 4px;
+  cursor: pointer;
+
+  &:hover {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.58);
+  }
 }
 </style>
