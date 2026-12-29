@@ -1613,13 +1613,28 @@ function handleUpload(socket, params) {
   const safeId = safePlayerId(playerId);
   if (!safeId || typeof dataUrl !== "string") return;
   if (safeId !== socket.playerId) return;
-  if (dataUrl.length > MAX_AVATAR_DATA_URL_CHARS) return;
+  if (dataUrl.length > MAX_AVATAR_DATA_URL_CHARS) {
+    send(socket, "avatarRejected", {
+      reason: "图片压缩后仍超过大小限制，请换一张图片重试。",
+    });
+    return;
+  }
 
   const match = dataUrl.match(
     /^data:image\/(webp|png|jpeg);base64,([A-Za-z0-9+/]+={0,2})$/,
   );
-  if (!match) return;
-  if (match[2].length > MAX_AVATAR_BASE64_CHARS) return;
+  if (!match) {
+    send(socket, "avatarRejected", {
+      reason: "不支持的图片格式，请使用 JPG、PNG 或 WebP 图片。",
+    });
+    return;
+  }
+  if (match[2].length > MAX_AVATAR_BASE64_CHARS) {
+    send(socket, "avatarRejected", {
+      reason: "图片体积过大，请换一张图片重试。",
+    });
+    return;
+  }
 
   const uploadRate = consumeRateLimits([
     rateLimitRule(
@@ -1641,13 +1656,26 @@ function handleUpload(socket, params) {
   }
 
   const buffer = Buffer.from(match[2], "base64");
-  if (!buffer.length || buffer.length > MAX_AVATAR_BYTES) return;
+  if (!buffer.length || buffer.length > MAX_AVATAR_BYTES) {
+    send(socket, "avatarRejected", {
+      reason: "图片体积超过 256KB 限制，请换一张图片重试。",
+    });
+    return;
+  }
   // 按文件头校验真实格式，必须与声明的 MIME 一致。
-  if (detectImageType(buffer) !== match[1]) return;
+  if (detectImageType(buffer) !== match[1]) {
+    send(socket, "avatarRejected", {
+      reason: "图片格式校验失败，请重新选择图片。",
+    });
+    return;
+  }
 
   const ownFiles = playerAvatarFilenames(safeId);
   if (avatarDirectoryBytes(ownFiles) + buffer.length > MAX_AVATAR_DIR_BYTES) {
     console.warn("Avatar directory quota exceeded; upload rejected.");
+    send(socket, "avatarRejected", {
+      reason: "服务器头像空间已满，请联系管理员清理。",
+    });
     return;
   }
 

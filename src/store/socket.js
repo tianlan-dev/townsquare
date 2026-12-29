@@ -337,6 +337,14 @@ class LiveSession {
     if (!this._isSpectator && result.hostTakeoverCode) {
       this._store.commit("session/setHostTakeoverCode", result.hostTakeoverCode);
     }
+    const storedAvatar = this._store.state.session.playerAvatar;
+    if (
+      this._store.state.session.playerAvatarSource === "uploaded" &&
+      typeof storedAvatar === "string" &&
+      storedAvatar.startsWith("data:image/")
+    ) {
+      this.uploadAvatar(storedAvatar, { silent: true });
+    }
 
     if (this._isSpectator) {
       if (
@@ -738,6 +746,9 @@ class LiveSession {
         break;
       case "avatarReceived":
         this._avatarReceived(params);
+        break;
+      case "avatarRejected":
+        this._avatarRejected(params);
         break;
       case "useDefaultAvatar":
         this._useDefaultAvatar();
@@ -2157,7 +2168,8 @@ class LiveSession {
    * Upload avatar image to the server and create a link.
    * @param image
    */
-  uploadAvatar(image) {
+  uploadAvatar(image, { silent = false } = {}) {
+    this._silentAvatarUpload = !!silent;
     this._uploadFile("uploadAvatar", this._store.state.session.playerId, image);
   }
 
@@ -2195,6 +2207,9 @@ class LiveSession {
         this._store.state.session.claimedSeat,
       );
     }
+    const isSilent = !!this._silentAvatarUpload;
+    this._silentAvatarUpload = false;
+    if (isSilent) return;
     await this.showInputModal({
       inputType: "alert",
       inputModal: "text",
@@ -2205,6 +2220,22 @@ class LiveSession {
       return null;
     });
     return;
+  }
+
+  async _avatarRejected(params = {}) {
+    const isSilent = !!this._silentAvatarUpload;
+    this._silentAvatarUpload = false;
+    if (isSilent) return;
+    const reason =
+      (params && typeof params === "object" && params.reason) ||
+      "头像上传失败，请重新尝试。";
+    await this.showInputModal({
+      inputType: "alert",
+      inputModal: "text",
+      inputData: {
+        name: [`头像上传失败：${reason}`],
+      },
+    }).catch(() => null);
   }
 
   requestDefaultAvatar(player) {

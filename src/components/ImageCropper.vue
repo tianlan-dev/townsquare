@@ -101,8 +101,9 @@ import { mapState } from "vuex";
 import Cropper from "cropperjs";
 import "cropperjs/dist/cropper.css";
 
-const OUTPUT_SIZE = 512;
-const OUTPUT_QUALITY = 0.86;
+const OUTPUT_SIZES = [512, 384, 256];
+const OUTPUT_QUALITIES = [0.86, 0.76, 0.66, 0.56];
+const MAX_AVATAR_DATA_URL_CHARS = 320 * 1024;
 const ZOOM_SPAN = 4;
 
 export default {
@@ -222,13 +223,44 @@ export default {
     },
     cropImage() {
       if (!this.cropper) return "";
-      const canvas = this.cropper.getCroppedCanvas({
-        width: OUTPUT_SIZE,
-        height: OUTPUT_SIZE,
-        imageSmoothingEnabled: true,
-        imageSmoothingQuality: "high",
-      });
-      return canvas.toDataURL("image/webp", OUTPUT_QUALITY);
+      let lastCandidate = "";
+      for (const size of OUTPUT_SIZES) {
+        const webpCanvas = this.cropper.getCroppedCanvas({
+          width: size,
+          height: size,
+          imageSmoothingEnabled: true,
+          imageSmoothingQuality: "high",
+        });
+        if (!webpCanvas) return "";
+
+        const probeWebp = webpCanvas.toDataURL(
+          "image/webp",
+          OUTPUT_QUALITIES[0],
+        );
+        const supportsWebp = probeWebp.startsWith("data:image/webp;base64,");
+        const targetCanvas = supportsWebp
+          ? webpCanvas
+          : this.cropper.getCroppedCanvas({
+              width: size,
+              height: size,
+              fillColor: "#141824",
+              imageSmoothingEnabled: true,
+              imageSmoothingQuality: "high",
+            });
+        const mimeType = supportsWebp ? "image/webp" : "image/jpeg";
+
+        for (let i = 0; i < OUTPUT_QUALITIES.length; i++) {
+          const dataUrl =
+            supportsWebp && i === 0
+              ? probeWebp
+              : targetCanvas.toDataURL(mimeType, OUTPUT_QUALITIES[i]);
+          lastCandidate = dataUrl;
+          if (dataUrl.length <= MAX_AVATAR_DATA_URL_CHARS) {
+            return dataUrl;
+          }
+        }
+      }
+      return lastCandidate;
     },
     sendImage() {
       const croppedImage = this.cropImage();
