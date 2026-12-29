@@ -42,14 +42,6 @@
         <div v-if="isJoinSessionInput" class="room-list">
           <div class="room-list-header">
             <div class="room-list-title">当前房间</div>
-            <button
-              type="button"
-              class="room-list-refresh"
-              :disabled="!canRefreshRooms"
-              @click="refreshRoomList"
-            >
-              {{ refreshRoomButtonText }}
-            </button>
           </div>
           <div class="room-list-controls">
             <button
@@ -244,20 +236,6 @@ export default {
         return this.roomSort === "id-desc" ? -idOrder : idOrder;
       });
     },
-    canRefreshRooms() {
-      return this.now - this.session.roomListRefreshedAt >= 15 * 1000;
-    },
-    refreshRoomCooldownSeconds() {
-      if (this.canRefreshRooms) return 0;
-      return Math.ceil(
-        (15 * 1000 - (this.now - this.session.roomListRefreshedAt)) / 1000,
-      );
-    },
-    refreshRoomButtonText() {
-      return this.canRefreshRooms
-        ? "刷新"
-        : `${this.refreshRoomCooldownSeconds}秒后刷新`;
-    },
   },
   data() {
     return {
@@ -266,8 +244,6 @@ export default {
       warningMessage: "",
       windowWidth: window.innerWidth,
       windowHeight: window.innerHeight,
-      now: Date.now(),
-      relativeTimer: null,
       roomSort: "id-asc",
       onlineOnly: false,
       roomStoryFilter: "all",
@@ -319,13 +295,9 @@ export default {
   },
   mounted() {
     window.addEventListener("resize", this.handleResize);
-    this.relativeTimer = setInterval(() => {
-      this.now = Date.now();
-    }, 1000);
   },
   beforeDestroy() {
     window.removeEventListener("resize", this.handleResize);
-    clearInterval(this.relativeTimer);
   },
   methods: {
     typing() {
@@ -481,12 +453,6 @@ export default {
       const input = String(value || "").trim();
       return input.match(/^https?:\/\//i) ? input.split("#").pop() : input;
     },
-    refreshRoomList() {
-      if (!this.canRefreshRooms) return;
-      this.$store.commit("session/setRoomListRefreshedAt", Date.now());
-      this.now = Date.now();
-      this.$store.commit("session/requestRoomListRefresh");
-    },
     toggleRoomSort(field) {
       const asc = `${field}-asc`;
       const desc = `${field}-desc`;
@@ -636,20 +602,6 @@ export default {
 .room-list-title {
   font-weight: bold;
   text-align: left;
-}
-
-.room-list-refresh {
-  flex: 0 0 auto;
-  padding: 4px 9px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.14) !important;
-  color: #fff !important;
-  font-size: 0.8em;
-}
-
-.room-list-refresh:disabled {
-  cursor: default;
-  opacity: 0.45;
 }
 
 .room-list-controls {
