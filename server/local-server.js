@@ -374,6 +374,14 @@ const RATE_LIMIT_TAKEOVER_WINDOW_MS = envPositiveInteger(
   "RATE_LIMIT_TAKEOVER_WINDOW_MS",
   10 * MINUTE_MS,
 );
+const RATE_LIMIT_TAKEOVER_FAILS_PER_IP = envPositiveInteger(
+  "RATE_LIMIT_TAKEOVER_FAILS_PER_IP",
+  10,
+);
+const RATE_LIMIT_TAKEOVER_IP_WINDOW_MS = envPositiveInteger(
+  "RATE_LIMIT_TAKEOVER_IP_WINDOW_MS",
+  30 * MINUTE_MS,
+);
 const RATE_LIMIT_REFRESH_ROOMS_LIVE_PER_SOCKET_PER_MINUTE = envPositiveInteger(
   "RATE_LIMIT_REFRESH_ROOMS_LIVE_PER_SOCKET_PER_MINUTE",
   10,
@@ -2547,9 +2555,20 @@ function handleTakeoverHost(socket, params = {}) {
     RATE_LIMIT_TAKEOVER_FAILS,
     RATE_LIMIT_TAKEOVER_WINDOW_MS,
   );
+  const takeoverIpFailureRule = rateLimitRule(
+    "takeoverFailureIp",
+    socket.clientIp,
+    RATE_LIMIT_TAKEOVER_FAILS_PER_IP,
+    RATE_LIMIT_TAKEOVER_IP_WINDOW_MS,
+  );
   const takeoverRate = checkRateLimit(takeoverFailureRule);
   if (!takeoverRate.ok) {
     sendLobbyRateLimited(socket, "takeoverHost", requestId, takeoverRate);
+    return;
+  }
+  const takeoverIpRate = checkRateLimit(takeoverIpFailureRule);
+  if (!takeoverIpRate.ok) {
+    sendLobbyRateLimited(socket, "takeoverHost", requestId, takeoverIpRate);
     return;
   }
   const rawProvidedCode = String(params.takeoverCode || "")
@@ -2564,7 +2583,7 @@ function handleTakeoverHost(socket, params = {}) {
     Boolean(ADMIN_TAKEOVER_CODE) &&
     timingSafeEqualString(ADMIN_TAKEOVER_CODE, rawProvidedCode);
   if (!isRoomCodeMatch && !isAdminCodeMatch) {
-    consumeRateLimits([takeoverFailureRule]);
+    consumeRateLimits([takeoverFailureRule, takeoverIpFailureRule]);
     sendLobbyResult(socket, "takeoverHostResult", requestId, {
       ok: false,
       reason: "takeoverCode",
