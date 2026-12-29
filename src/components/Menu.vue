@@ -279,11 +279,7 @@
               >
                 高级规则设置
               </li>
-              <li
-                @click="clearRoles"
-                v-if="players.length"
-                :class="{ locked: isClearRecordsLocked }"
-              >
+              <li @click="clearRoles" v-if="players.length">
                 {{ session.isSpectator ? "重置全部记录" : "重开一局" }}
               </li>
             </div>
@@ -678,15 +674,12 @@ export default {
     isStoryPreparation() {
       return !this.session.isSpectator && !this.session.isStorytelling;
     },
-    mustReviewBeforeEndingStorytelling() {
+    isRestartWithoutReview() {
       return (
         !this.session.isSpectator &&
         this.session.isStorytelling &&
         !this.session.isReview
       );
-    },
-    isClearRecordsLocked() {
-      return this.mustReviewBeforeEndingStorytelling;
     },
     zoomPercent() {
       return Math.round(100 + (this.grimoire.zoom - DEFAULT_GAME_ZOOM) * 10);
@@ -1684,29 +1677,17 @@ export default {
       }
     },
     async clearRoles() {
-      if (this.mustReviewBeforeEndingStorytelling) {
-        await this.showInputModal({
-          inputType: "alert",
-          inputModal: "text",
-          inputData: {
-            name: ["请先开启复盘视角，再重开一局。"],
-          },
-        }).catch(() => {
-          return null;
-        });
-        return;
-      }
-      if (this.isClearRecordsLocked) return;
+      const confirmMessage = this.session.isSpectator
+        ? "确定要重置全部记录吗？"
+        : this.isRestartWithoutReview
+        ? "当前对局尚未开启复盘视角，确定要跳过复盘、直接重开一局吗？（本局不会向玩家推送复盘记录，全部角色与状态将被重置）"
+        : "确定要重开一局并重置全部角色吗？";
 
       const confirm = await this.showInputModal({
         inputType: "confirm",
         inputModal: "confirm",
         inputData: {
-          name: [
-            this.session.isSpectator
-              ? "确定要重置全部记录吗？"
-              : "确定要重开一局并重置全部角色吗？",
-          ],
+          name: [confirmMessage],
         },
       }).catch(() => {
         return null;
@@ -1715,6 +1696,9 @@ export default {
 
       if (confirm === true) {
         if (!this.session.isSpectator) {
+          if (this.session.nomination) {
+            this.$store.commit("session/nomination");
+          }
           this.$store.commit("session/endStorytelling");
           this.$store.commit("session/clearVoteHistory", []);
           this.$store.commit("setPhaseIndex", 0);
