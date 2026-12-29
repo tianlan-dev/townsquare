@@ -1499,10 +1499,11 @@ li.move:not(.from) .player .overlay svg.move {
   padding: 0 4px;
 
   .online-dot {
-    flex-shrink: 0;
+    flex: 0 0 7px;
     width: 7px;
     height: 7px;
-    margin-right: 5px;
+    margin-left: 2px;
+    margin-right: 4px;
     border-radius: 50%;
     background: #8c959f;
     box-shadow: 0 0 3px rgba(0, 0, 0, 0.9);
@@ -1518,7 +1519,7 @@ li.move:not(.from) .player .overlay svg.move {
     margin-right: 2px;
   }
 
-  span {
+  span:not(.online-dot) {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
