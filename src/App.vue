@@ -1066,31 +1066,37 @@ ul {
 @media screen and (max-width: 767.98px) {
   .right-edge-tabs {
     top: calc(10px + clamp(72px, 12vw, 160px) + 6px);
-    left: 10px;
+    left: 0;
     right: auto;
     transform: none;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px;
+    gap: 8px;
   }
 
   .right-edge-tab {
-    flex-direction: row;
+    flex-direction: column;
     gap: 4px;
-    padding: 5px 9px;
+    padding: 8px 6px 8px 5px;
     border: 1px solid rgba(255, 255, 255, 0.28);
-    border-radius: 999px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    border-left: none;
+    border-radius: 0 10px 10px 0;
+    box-shadow: 3px 2px 12px rgba(0, 0, 0, 0.5);
     font-size: 11.5px;
-    letter-spacing: 0.5px;
+    letter-spacing: 1px;
+    transition:
+      background-color 180ms ease,
+      border-color 180ms ease,
+      color 180ms ease,
+      padding-left 180ms ease;
 
     svg {
       font-size: 12px;
     }
 
     span {
-      writing-mode: horizontal-tb;
-      text-orientation: mixed;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
     }
 
     .tab-label-full {
@@ -1103,24 +1109,25 @@ ul {
 
     &:hover,
     &.active {
-      padding-right: 9px;
+      padding-right: 6px;
+      padding-left: 8px;
     }
   }
 }
 
 @media screen and (max-width: 359.98px) {
   .right-edge-tabs {
-    left: 8px;
-    gap: 5px;
+    gap: 6px;
   }
 
   .right-edge-tab {
-    padding: 4px 8px;
+    padding: 7px 5px 7px 4px;
     font-size: 11px;
 
     &:hover,
     &.active {
-      padding-right: 8px;
+      padding-right: 5px;
+      padding-left: 7px;
     }
   }
 }
