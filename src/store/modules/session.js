@@ -644,6 +644,7 @@ const mutations = {
       state.grimoireHistory = record;
     }
     state.isReview = true;
+    state.markedPlayer = -1;
   },
   mergeGrimoireHistoryRoleCatalog(state, roleCatalog = {}) {
     if (state.isSpectator || !state.grimoireHistory.createdAt) return;
@@ -806,10 +807,12 @@ const mutations = {
       : [];
     state.isReview = false;
     state.isStorytelling = true;
+    state.markedPlayer = -1;
   },
   endStorytelling(state) {
     state.isStorytelling = false;
     state.isReview = false;
+    state.markedPlayer = -1;
     state.initialRoleIds = [];
     state.nominationNominatorsByDay = {};
     state.nominationNomineesByDay = {};

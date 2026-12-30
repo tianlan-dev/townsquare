@@ -65,17 +65,22 @@
           </div>
           <div class="button demon" @click="finish">关闭</div>
         </div>
-        <div class="button-group mark" v-if="!isExileNomination">
-          <div
-            class="button"
-            :class="{
-              disabled: session.nomination[1] === session.markedPlayer,
-            }"
-            @click="setMarked"
-          >
-            标记处决
+        <div class="mark-section" v-if="!isExileNomination">
+          <div class="mark-hint">
+            处决标记会在「记录」后自动计算（仅特殊情况需手动调整）
           </div>
-          <div class="button" @click="removeMarked">清除标记</div>
+          <div class="button-group mark">
+            <div
+              class="button"
+              :class="{
+                disabled: session.nomination[1] === session.markedPlayer,
+              }"
+              @click="setMarked"
+            >
+              手动标记处决
+            </div>
+            <div class="button" @click="removeMarked">手动清除标记</div>
+          </div>
         </div>
 
         <div
@@ -434,6 +439,7 @@ export default {
     },
     record() {
       if (!this.isDayPhase) return;
+      this.updateAutoMarkedPlayer();
       this.$store.commit("session/addHistory", this.players);
       this.$store.commit("session/addVoteSelected", {
         selected: false,
@@ -445,6 +451,48 @@ export default {
         nomination: false,
         recorded: true,
       });
+    },
+    updateAutoMarkedPlayer() {
+      if (this.isExileNomination) return;
+      if (!this.session.nomination) return;
+      const nomineeIndex = this.session.nomination[1];
+      const currentDay =
+        this.session.nominationDay != null
+          ? this.session.nominationDay
+          : this.phaseInfo.day;
+      const currentMajority = Math.ceil(this.alive / 2);
+      const currentVotes = this.voteTotal;
+
+      // 未达到处决门槛（当前存活人数的一半向上取整），保持原样
+      if (currentVotes < currentMajority) return;
+
+      // 统计当日此前已达处决门槛的所有处决投票最高票数
+      const priorDayQualifiedMax = (this.session.voteHistory || []).reduce(
+        (max, entry) => {
+          if (!entry || entry.type !== "处决") return max;
+          if (Number(entry.day) !== Number(currentDay)) return max;
+          const entryVotes = Number(entry.votes) || 0;
+          const entryMajority = Number(entry.majority) || 0;
+          if (entryVotes < entryMajority) return max;
+          return Math.max(max, entryVotes);
+        },
+        0,
+      );
+
+      if (currentVotes > priorDayQualifiedMax) {
+        // 严格超过当日此前最高过线票，成为唯一最多 -> 自动标记处决
+        this.$store.commit("session/setMarkedPlayer", {
+          val: nomineeIndex,
+          force: true,
+        });
+      } else if (currentVotes === priorDayQualifiedMax) {
+        // 打平当日最高过线票，不再唯一最多 -> 自动清除骷髅头
+        this.$store.commit("session/setMarkedPlayer", {
+          val: -1,
+          force: true,
+        });
+      }
+      // 严格低于当日最高过线票 -> 保持原样不变
     },
     consumeRecordedGhostVotes() {
       if (this.isExileNomination) return;
@@ -518,6 +566,17 @@ export default {
   .mark .button {
     font-size: 75%;
     margin: 0;
+  }
+
+  .mark-section {
+    margin-top: 4px;
+  }
+
+  .mark-hint {
+    font-size: 72%;
+    line-height: 1.25;
+    color: rgba(255, 255, 255, 0.78);
+    margin-bottom: 3px;
   }
 
   &:after {

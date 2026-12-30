@@ -676,10 +676,16 @@ class LiveSession {
       case "isNight":
         if (!this._isSpectator) return;
         this._store.commit("toggleNight", params);
+        if (this._store.state.grimoire.isNight) {
+          this._store.commit("session/setMarkedPlayer", -1);
+        }
         break;
       case "phaseIndex":
         if (!this._isSpectator) return;
         this._store.commit("setPhaseIndex", params);
+        if (this._store.state.grimoire.isNight) {
+          this._store.commit("session/setMarkedPlayer", -1);
+        }
         break;
       case "isVoteHistoryAllowed":
         if (!this._isSpectator) return;
@@ -1535,6 +1541,7 @@ class LiveSession {
     if (!Number.isInteger(version) || version <= 0) return false;
     if (version > this._store.state.session.clearInfoVersion) {
       this._store.commit("players/clearKnownInfo");
+      this._store.commit("session/setMarkedPlayer", -1);
       this._store.commit("session/setClearInfoVersion", version);
       return true;
     }
@@ -3203,6 +3210,9 @@ class LiveSession {
   _handleSetIsReview(isReview) {
     if (!this._isSpectator) return;
     this._store.state.session.isReview = isReview;
+    if (isReview) {
+      this._store.commit("session/setMarkedPlayer", -1);
+    }
   }
 
   _publishedRoomReviewRecords() {

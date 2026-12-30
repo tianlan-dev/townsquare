@@ -1695,6 +1695,7 @@ export default {
         if (this.session.nomination) {
           this.$store.commit("session/nomination");
         }
+        this.$store.commit("session/setMarkedPlayer", -1);
         if (this.session.sessionId) {
           this.$store.commit("players/clear");
         } else {
@@ -1725,6 +1726,7 @@ export default {
           if (this.session.nomination) {
             this.$store.commit("session/nomination");
           }
+          this.$store.commit("session/setMarkedPlayer", -1);
           this.$store.commit("session/endStorytelling");
           this.$store.commit("session/clearVoteHistory", []);
           this.$store.commit("setPhaseIndex", 0);
@@ -1813,6 +1815,10 @@ export default {
         this.distributingBluffs = false;
         this.distributingEvilInfo = false;
         this.distributingGrimoire = false;
+        if (this.session.nomination) {
+          this.$store.commit("session/nomination");
+        }
+        this.$store.commit("session/setMarkedPlayer", -1);
         this.$store.commit("session/startReview", {
           phaseIndex: this.grimoire.phaseIndex,
           winnerTeam,
