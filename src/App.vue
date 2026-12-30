@@ -1065,11 +1065,12 @@ ul {
 
 @media screen and (max-width: 767.98px) {
   .right-edge-tabs {
-    top: max(8px, env(safe-area-inset-top));
-    left: 8px;
+    top: calc(10px + clamp(72px, 12vw, 160px) + 6px);
+    left: 10px;
     right: auto;
     transform: none;
-    flex-direction: row;
+    flex-direction: column;
+    align-items: flex-start;
     gap: 6px;
   }
 
@@ -1109,17 +1110,17 @@ ul {
 
 @media screen and (max-width: 359.98px) {
   .right-edge-tabs {
-    left: 6px;
-    gap: 4px;
+    left: 8px;
+    gap: 5px;
   }
 
   .right-edge-tab {
-    padding: 4px 7px;
-    font-size: 10.5px;
+    padding: 4px 8px;
+    font-size: 11px;
 
     &:hover,
     &.active {
-      padding-right: 7px;
+      padding-right: 8px;
     }
   }
 }
