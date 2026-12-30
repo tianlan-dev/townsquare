@@ -350,13 +350,16 @@
     <template v-if="reminders">
       <div
         class="reminder"
-        :key="reminder.role + ' ' + reminder.name"
-        v-for="reminder in reminders"
+        :key="`${reminderIndex}-${reminder.role}-${reminder.name}`"
+        v-for="(reminder, reminderIndex) in reminders"
         :class="[
           reminder.role,
-          { 'message-unread': isUnreadMessageReminder(reminder) },
+          {
+            'message-unread': isUnreadMessageReminder(reminder),
+            'armed-delete': armedReminderIndex === reminderIndex,
+          },
         ]"
-        @click="handleReminderClick(reminder)"
+        @click.stop="handleReminderClick(reminder, reminderIndex)"
       >
         <span
           class="icon"
@@ -627,13 +630,24 @@ export default {
       menuHeight: null,
       menuNewTop: null,
       votes: 0,
+      armedReminderIndex: -1,
     };
   },
   mounted() {
     window.addEventListener("resize", this.handleResize);
+    document.addEventListener("click", this.clearArmedReminder);
+    window.addEventListener(
+      "townsquare-clear-armed-reminder",
+      this.onExternalClearArmedReminder,
+    );
   },
   beforeDestroy() {
     window.removeEventListener("resize", this.handleResize);
+    document.removeEventListener("click", this.clearArmedReminder);
+    window.removeEventListener(
+      "townsquare-clear-armed-reminder",
+      this.onExternalClearArmedReminder,
+    );
   },
   watch: {
     isMenuOpen: {
@@ -652,10 +666,14 @@ export default {
     },
     "player.id": {
       handler() {
+        this.clearArmedReminder();
         this.$nextTick(() => {
           this.resize();
         });
       },
+    },
+    "reminders.length"() {
+      this.clearArmedReminder();
     },
   },
   methods: {
@@ -813,10 +831,42 @@ export default {
     isUnreadMessageReminder(reminder) {
       return this.unreadMessageCount(reminder) > 0;
     },
-    handleReminderClick(reminder) {
+    isTouchDevice() {
+      return (
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(hover: none), (pointer: coarse)").matches
+      );
+    },
+    clearArmedReminder() {
+      if (this.armedReminderIndex !== -1) {
+        this.armedReminderIndex = -1;
+      }
+    },
+    onExternalClearArmedReminder(event) {
+      const detail = (event && event.detail) || {};
+      if (detail.playerIndex !== this.index) {
+        this.clearArmedReminder();
+      }
+    },
+    handleReminderClick(reminder, reminderIndex) {
       if (reminder && reminder.role === "storytellerMessage") {
+        this.clearArmedReminder();
         this.$emit("trigger", ["openStorytellerMessageModal"]);
         return;
+      }
+      if (this.session.isReview && this.session.isSpectator) return;
+      if (this.isTouchDevice()) {
+        if (this.armedReminderIndex !== reminderIndex) {
+          this.armedReminderIndex = reminderIndex;
+          window.dispatchEvent(
+            new CustomEvent("townsquare-clear-armed-reminder", {
+              detail: { playerIndex: this.index, reminderIndex },
+            }),
+          );
+          return;
+        }
+        this.clearArmedReminder();
       }
       this.removeReminder(reminder);
     },
@@ -1881,6 +1931,22 @@ li.move:not(.from) .player .overlay svg.move {
     opacity: 0;
   }
   &:hover:after {
+    opacity: 1;
+  }
+
+  &.armed-delete:before {
+    opacity: 0;
+  }
+  &.armed-delete:after {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .circle li .reminder:hover:after {
+    opacity: 0;
+  }
+  .circle li .reminder.armed-delete:after {
     opacity: 1;
   }
 }
