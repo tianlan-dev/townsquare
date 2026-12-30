@@ -598,6 +598,21 @@ class LiveSession {
       case "storytellerMessage":
         this._handleStorytellerMessage(params);
         break;
+      case "replyQuotaState":
+        this._handleReplyQuotaState(params);
+        break;
+      case "replyQuotaUpdate":
+        this._handleReplyQuotaUpdate(params);
+        break;
+      case "playerMessage":
+        this._handlePlayerMessage(params);
+        break;
+      case "playerMessageAccepted":
+        this._handlePlayerMessageAccepted(params);
+        break;
+      case "playerMessageRejected":
+        this._handlePlayerMessageRejected(params);
+        break;
       case "reviewDetailsFingerprint":
         this._handleReviewDetailsFingerprint(params);
         break;
@@ -1545,6 +1560,7 @@ class LiveSession {
     if (version > this._store.state.session.clearInfoVersion) {
       this._store.commit("players/clearKnownInfo");
       this._store.commit("session/setMarkedPlayer", -1);
+      this._store.commit("session/setSelfReplyQuota", 0);
       this._store.commit("session/setClearInfoVersion", version);
       return true;
     }
@@ -1729,6 +1745,7 @@ class LiveSession {
     this._syncClaimedSeat(
       !isLightweight && claimedSeat !== undefined ? claimedSeat : undefined,
     );
+    this._syncSelfReplyQuotaToken();
   }
 
   _syncClaimedSeat(explicitSeat = undefined) {
@@ -2822,7 +2839,16 @@ class LiveSession {
             ]);
             if (fullGrimoire) {
               message[player.id][1].reminders.push([
-                { index, property: "reminder", value: player2.reminders },
+                {
+                  index,
+                  property: "reminder",
+                  value: (player2.reminders || []).filter(
+                    (reminder) =>
+                      reminder &&
+                      reminder.role !== "custom" &&
+                      reminder.role !== "storytellerMessage",
+                  ),
+                },
               ]);
             }
           });
@@ -2871,9 +2897,21 @@ class LiveSession {
     if (payload.reminders) {
       payload.reminders.forEach((grimReminder) => {
         const player = this._store.state.players.players[grimReminder[0].index];
+        if (!player) return;
+        const existingMessageReminder = Array.isArray(player.reminders)
+          ? player.reminders.find(
+              (reminder) => reminder && reminder.role === "storytellerMessage",
+            )
+          : null;
         const value = (grimReminder[0].value || []).filter(
-          (reminder) => reminder.role !== "custom",
+          (reminder) =>
+            reminder &&
+            reminder.role !== "custom" &&
+            reminder.role !== "storytellerMessage",
         );
+        if (existingMessageReminder) {
+          value.unshift(existingMessageReminder);
+        }
         this._store.commit("players/update", {
           player,
           property: "reminders",
@@ -2900,7 +2938,14 @@ class LiveSession {
     }
   }
 
-  sendStorytellerMessage({ playerId, index, id, text, createdAt } = {}) {
+  sendStorytellerMessage({
+    playerId,
+    index,
+    id,
+    text,
+    createdAt,
+    grantReplies = 0,
+  } = {}) {
     if (this._isSpectator) return;
     const cleanText = String(text || "").trim().slice(0, 500);
     if (!playerId || !cleanText) return;
@@ -2909,6 +2954,10 @@ class LiveSession {
       String(id || "") ||
       `stmsg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     const timestamp = String(createdAt || new Date().toISOString());
+    const quota =
+      Number.isInteger(Number(grantReplies)) && Number(grantReplies) > 0
+        ? Math.min(Number(grantReplies), 5)
+        : 0;
     this._trackDeliveryBatch([playerId], "传信", "message");
     this._sendReliableDirect(
       playerId,
@@ -2918,17 +2967,43 @@ class LiveSession {
         index: Number.isInteger(index) ? index : -1,
         text: cleanText,
         createdAt: timestamp,
+        ...(quota > 0 ? { grantReplies: quota } : {}),
         clearInfoVersion,
       },
       "message",
     );
   }
 
-  _queueStorytellerMessageAlert(text) {
+  requestSetReplyQuota({ playerId = "", quota = 0, notify = true } = {}) {
+    if (this._isSpectator) return;
+    const normalizedQuota =
+      Number.isInteger(Number(quota)) && Number(quota) > 0
+        ? Math.min(Number(quota), 5)
+        : 0;
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
+    if (normalizedQuota > 0 && playerId && notify) {
+      this._trackDeliveryBatch([playerId], "允许回复", "message");
+    }
+    this._send("setReplyQuota", {
+      playerId: normalizedQuota > 0 ? playerId : "",
+      quota: normalizedQuota,
+      notify: normalizedQuota > 0 ? !!notify : false,
+      clearInfoVersion,
+    });
+  }
+
+  sendPlayerMessage({ text = "" } = {}) {
+    if (!this._isSpectator) return;
+    const cleanText = String(text || "").trim();
+    if (!cleanText) return;
+    this._sendDirect("host", "playerMessage", { text: cleanText });
+  }
+
+  _queueStorytellerMessageAlert(message) {
     if (!this._storytellerMessageAlertQueue) {
       this._storytellerMessageAlertQueue = [];
     }
-    this._storytellerMessageAlertQueue.push(text);
+    this._storytellerMessageAlertQueue.push(message);
     if (this._isShowingStorytellerMessageAlert) return;
     this._drainStorytellerMessageAlerts();
   }
@@ -2945,7 +3020,7 @@ class LiveSession {
           inputType: "alert",
           inputModal: "text",
           inputData: {
-            name: [`收到说书人传信：\n${nextText}`],
+            name: [nextText],
           },
         }).catch(() => null);
       }
@@ -2954,7 +3029,172 @@ class LiveSession {
     }
   }
 
-  _handleStorytellerMessage({ id, index, text, createdAt, clearInfoVersion } = {}) {
+  _syncSelfReplyQuotaToken({ quotaUnread = false } = {}) {
+    if (!this._isSpectator) return;
+    const selfId = this._store.state.session.playerId;
+    const quota = this._store.state.session.selfReplyQuota || 0;
+    const targetPlayer = this._store.state.players.players.find(
+      (player) => player && player.id === selfId,
+    );
+    if (!targetPlayer) return;
+
+    const existingReminders = Array.isArray(targetPlayer.reminders)
+      ? [...targetPlayer.reminders]
+      : [];
+    const existingIndex = existingReminders.findIndex(
+      (item) => item && item.role === "storytellerMessage",
+    );
+    const existing = existingIndex >= 0 ? existingReminders[existingIndex] : null;
+    const existingMessages =
+      existing && Array.isArray(existing.messages) ? [...existing.messages] : [];
+
+    if (quota > 0) {
+      const hasUnreadMessages = existingMessages.some(
+        (item) => item && item.unread,
+      );
+      const isUnread =
+        hasUnreadMessages ||
+        quotaUnread ||
+        !!(existing && existing.quotaUnread);
+      const nextReminder = {
+        role: "storytellerMessage",
+        name: existingMessages.length
+          ? isUnread
+            ? "新传信"
+            : "传信"
+          : "可回复",
+        imageAlt: isUnread
+          ? "storytellerMessageUnread"
+          : "storytellerMessage",
+        quotaUnread: quotaUnread || !!(existing && existing.quotaUnread),
+        messages: existingMessages,
+      };
+      if (existingIndex >= 0) {
+        existingReminders.splice(existingIndex, 1, nextReminder);
+      } else {
+        existingReminders.unshift(nextReminder);
+      }
+      this._store.commit("players/update", {
+        player: targetPlayer,
+        property: "reminders",
+        value: existingReminders,
+      });
+      return;
+    }
+
+    if (existingIndex >= 0) {
+      if (!existingMessages.length) {
+        existingReminders.splice(existingIndex, 1);
+        this._store.commit("players/update", {
+          player: targetPlayer,
+          property: "reminders",
+          value: existingReminders,
+        });
+      } else if (existing && existing.quotaUnread) {
+        const hasUnreadMessages = existingMessages.some(
+          (item) => item && item.unread,
+        );
+        existingReminders.splice(existingIndex, 1, {
+          ...existing,
+          name: hasUnreadMessages ? "新传信" : "传信",
+          imageAlt: hasUnreadMessages
+            ? "storytellerMessageUnread"
+            : "storytellerMessage",
+          quotaUnread: false,
+        });
+        this._store.commit("players/update", {
+          player: targetPlayer,
+          property: "reminders",
+          value: existingReminders,
+        });
+      }
+    }
+  }
+
+  _handleReplyQuotaState({ playerId = "", remaining = 0 } = {}) {
+    if (this._isSpectator) return;
+    const normalizedQuota =
+      Number.isInteger(Number(remaining)) && Number(remaining) > 0
+        ? Number(remaining)
+        : 0;
+    const activePlayerId = normalizedQuota > 0 ? String(playerId || "") : "";
+    this._store.commit("session/setActiveReplyQuota", {
+      playerId: activePlayerId,
+      remaining: normalizedQuota,
+    });
+
+    // 清理空消息且已无回复权限的座位信封，并确保有回复权限的座位保留信封入口
+    this._store.state.players.players.forEach((player) => {
+      if (!player || !Array.isArray(player.reminders)) return;
+      const idx = player.reminders.findIndex(
+        (item) => item && item.role === "storytellerMessage",
+      );
+      const isHolder =
+        !!activePlayerId && player.id && player.id === activePlayerId;
+      if (idx < 0) {
+        if (isHolder) {
+          this._store.commit("players/update", {
+            player,
+            property: "reminders",
+            value: [
+              {
+                role: "storytellerMessage",
+                name: "可回复",
+                imageAlt: "storytellerMessage",
+                messages: [],
+              },
+              ...player.reminders,
+            ],
+          });
+        }
+        return;
+      }
+      const existing = player.reminders[idx];
+      const existingMessages = Array.isArray(existing.messages)
+        ? existing.messages
+        : [];
+      if (!existingMessages.length && !isHolder) {
+        const nextReminders = [...player.reminders];
+        nextReminders.splice(idx, 1);
+        this._store.commit("players/update", {
+          player,
+          property: "reminders",
+          value: nextReminders,
+        });
+      }
+    });
+  }
+
+  _handleReplyQuotaUpdate({
+    remaining = 0,
+    granted = false,
+    clearInfoVersion,
+  } = {}) {
+    if (!this._isSpectator) return;
+    this._syncClearInfoVersion(clearInfoVersion);
+    const normalizedQuota =
+      Number.isInteger(Number(remaining)) && Number(remaining) > 0
+        ? Number(remaining)
+        : 0;
+    this._store.commit("session/setSelfReplyQuota", normalizedQuota);
+    this._syncSelfReplyQuotaToken({
+      quotaUnread: !!(granted && normalizedQuota > 0),
+    });
+    if (granted && normalizedQuota > 0) {
+      this._queueStorytellerMessageAlert(
+        `说书人已允许你回复 ${normalizedQuota} 次，请点击座位旁的信封标记进行回复。`,
+      );
+    }
+  }
+
+  _handleStorytellerMessage({
+    id,
+    index,
+    text,
+    createdAt,
+    grantReplies = 0,
+    clearInfoVersion,
+  } = {}) {
     if (!this._isSpectator) return;
     const cleanText = String(text || "").trim().slice(0, 500);
     if (!cleanText) return;
@@ -2966,6 +3206,14 @@ class LiveSession {
       players.find((player) => player && player.id === selfId) ||
       (Number.isInteger(index) && index >= 0 ? players[index] : null);
     if (!targetPlayer) return;
+
+    const quota =
+      Number.isInteger(Number(grantReplies)) && Number(grantReplies) > 0
+        ? Math.min(Number(grantReplies), 5)
+        : 0;
+    if (quota > 0) {
+      this._store.commit("session/setSelfReplyQuota", quota);
+    }
 
     const messageId =
       String(id || "") ||
@@ -2989,6 +3237,7 @@ class LiveSession {
     const nextMessages = [
       {
         id: messageId,
+        sender: "storyteller",
         text: cleanText,
         createdAt: timestamp,
         unread: true,
@@ -2999,6 +3248,7 @@ class LiveSession {
       role: "storytellerMessage",
       name: "新传信",
       imageAlt: "storytellerMessageUnread",
+      quotaUnread: quota > 0,
       messages: nextMessages,
     };
     if (existingIndex >= 0) {
@@ -3013,7 +3263,192 @@ class LiveSession {
       value: existingReminders,
     });
 
-    this._queueStorytellerMessageAlert(cleanText);
+    const alertBody =
+      quota > 0
+        ? `收到说书人传信：\n${cleanText}\n\n（说书人已允许你回复 ${quota} 次，点击座位旁信封即可回复）`
+        : `收到说书人传信：\n${cleanText}`;
+    this._queueStorytellerMessageAlert(alertBody);
+  }
+
+  _handlePlayerMessage({ id, playerId, seat, name, text, createdAt } = {}) {
+    if (this._isSpectator) return;
+    const cleanText = String(text || "").trim();
+    if (!cleanText || !playerId) return;
+
+    const players = this._store.state.players.players;
+    let targetIndex = players.findIndex(
+      (player) => player && player.id === playerId,
+    );
+    if (
+      targetIndex < 0 &&
+      Number.isInteger(seat) &&
+      seat >= 0 &&
+      players[seat]
+    ) {
+      targetIndex = seat;
+    }
+    const targetPlayer = targetIndex >= 0 ? players[targetIndex] : null;
+    if (!targetPlayer) return;
+
+    const messageId =
+      String(id || "") ||
+      `plmsg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const timestamp = String(createdAt || new Date().toISOString());
+
+    const existingReminders = Array.isArray(targetPlayer.reminders)
+      ? [...targetPlayer.reminders]
+      : [];
+    const existingIndex = existingReminders.findIndex(
+      (item) => item && item.role === "storytellerMessage",
+    );
+    const existingMessages =
+      existingIndex >= 0 && Array.isArray(existingReminders[existingIndex].messages)
+        ? [...existingReminders[existingIndex].messages]
+        : [];
+    if (existingMessages.some((item) => item && item.id === messageId)) {
+      return;
+    }
+
+    const isViewingThisSeat =
+      !!this._store.state.modals.storytellerMessage &&
+      this._store.state.session.activeMessagePlayerId === targetPlayer.id;
+
+    const nextMessages = [
+      {
+        id: messageId,
+        sender: "player",
+        text: cleanText,
+        createdAt: timestamp,
+        unread: !isViewingThisSeat,
+      },
+      ...existingMessages,
+    ];
+    const hasUnread = nextMessages.some((msg) => msg && msg.unread);
+    const nextReminder = {
+      role: "storytellerMessage",
+      name: hasUnread ? "新传信" : "传信",
+      imageAlt: hasUnread ? "storytellerMessageUnread" : "storytellerMessage",
+      messages: nextMessages,
+    };
+    if (existingIndex >= 0) {
+      existingReminders.splice(existingIndex, 1, nextReminder);
+    } else {
+      existingReminders.unshift(nextReminder);
+    }
+
+    this._store.commit("players/update", {
+      player: targetPlayer,
+      property: "reminders",
+      value: existingReminders,
+    });
+
+    if (!isViewingThisSeat) {
+      const displayName =
+        String(targetPlayer.name || name || "玩家").trim() || "玩家";
+      const preview =
+        [...cleanText].length > 28
+          ? `${[...cleanText].slice(0, 28).join("")}…`
+          : cleanText;
+      const noticeId = `plmsg-toast-${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 6)}`;
+      this._store.commit("addNotification", {
+        id: noticeId,
+        text: `收到 ${targetIndex + 1}号位（${displayName}）传信：${preview}`,
+      });
+      setTimeout(() => this._store.commit("removeNotification", noticeId), 4200);
+    }
+  }
+
+  _handlePlayerMessageAccepted({ id, text, createdAt, remaining = 0 } = {}) {
+    if (!this._isSpectator) return;
+    const normalizedQuota =
+      Number.isInteger(Number(remaining)) && Number(remaining) > 0
+        ? Number(remaining)
+        : 0;
+    this._store.commit("session/setSelfReplyQuota", normalizedQuota);
+
+    const selfId = this._store.state.session.playerId;
+    const targetPlayer = this._store.state.players.players.find(
+      (player) => player && player.id === selfId,
+    );
+    const cleanText = String(text || "").trim();
+    if (targetPlayer && cleanText) {
+      const messageId =
+        String(id || "") ||
+        `plmsg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const timestamp = String(createdAt || new Date().toISOString());
+      const existingReminders = Array.isArray(targetPlayer.reminders)
+        ? [...targetPlayer.reminders]
+        : [];
+      const existingIndex = existingReminders.findIndex(
+        (item) => item && item.role === "storytellerMessage",
+      );
+      const existingMessages =
+        existingIndex >= 0 &&
+        Array.isArray(existingReminders[existingIndex].messages)
+          ? [...existingReminders[existingIndex].messages]
+          : [];
+      if (!existingMessages.some((item) => item && item.id === messageId)) {
+        const nextMessages = [
+          {
+            id: messageId,
+            sender: "player",
+            text: cleanText,
+            createdAt: timestamp,
+            unread: false,
+          },
+          ...existingMessages,
+        ];
+        const hasUnread = nextMessages.some((msg) => msg && msg.unread);
+        const nextReminder = {
+          role: "storytellerMessage",
+          name: hasUnread ? "新传信" : "传信",
+          imageAlt: hasUnread
+            ? "storytellerMessageUnread"
+            : "storytellerMessage",
+          quotaUnread: false,
+          messages: nextMessages,
+        };
+        if (existingIndex >= 0) {
+          existingReminders.splice(existingIndex, 1, nextReminder);
+        } else {
+          existingReminders.unshift(nextReminder);
+        }
+        this._store.commit("players/update", {
+          player: targetPlayer,
+          property: "reminders",
+          value: existingReminders,
+        });
+      }
+    }
+    this._store.commit("session/recordPlayerMessageResult", {
+      ok: true,
+      reason: "",
+    });
+  }
+
+  async _handlePlayerMessageRejected({ reason = "", maxLength = 100 } = {}) {
+    if (!this._isSpectator) return;
+    if (reason === "noQuota") {
+      this._store.commit("session/setSelfReplyQuota", 0);
+      this._syncSelfReplyQuotaToken();
+    }
+    this._store.commit("session/recordPlayerMessageResult", {
+      ok: false,
+      reason,
+    });
+    const reasonText =
+      reason === "hostOffline"
+        ? "说书人当前离线，消息未发送，回复次数未扣除。"
+        : reason === "noQuota"
+          ? "当前没有可用的回复次数。"
+          : reason === "tooLong"
+            ? `回复内容超过 ${maxLength} 字上限，请精简后重试。`
+            : reason === "empty"
+              ? "回复内容不能为空。"
+              : "回复发送失败，请稍后重试。";
+    await this._alertPopup(reasonText);
   }
 
   clearDistributedPlayerInfo() {
@@ -3043,10 +3478,12 @@ class LiveSession {
     if (Number.isInteger(version) && version > 0) {
       if (version <= this._store.state.session.clearInfoVersion) return;
       this._store.commit("players/clearKnownInfo");
+      this._store.commit("session/setSelfReplyQuota", 0);
       this._store.commit("session/setClearInfoVersion", version);
       return;
     }
     this._store.commit("players/clearKnownInfo");
+    this._store.commit("session/setSelfReplyQuota", 0);
   }
 
   /**
@@ -4233,6 +4670,16 @@ export default (store) => {
       case "session/sendStorytellerMessage":
         if (payload && !state.session.isReview) {
           session.sendStorytellerMessage(payload);
+        }
+        break;
+      case "session/requestSetReplyQuota":
+        if (payload && !state.session.isReview) {
+          session.requestSetReplyQuota(payload);
+        }
+        break;
+      case "session/sendPlayerMessage":
+        if (payload && !state.session.isReview) {
+          session.sendPlayerMessage(payload);
         }
         break;
       case "session/clearDistributedPlayerInfo":

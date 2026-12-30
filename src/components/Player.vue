@@ -829,7 +829,14 @@ export default {
       return reminder.messages.filter((msg) => msg && msg.unread).length;
     },
     isUnreadMessageReminder(reminder) {
-      return this.unreadMessageCount(reminder) > 0;
+      return (
+        this.unreadMessageCount(reminder) > 0 ||
+        !!(
+          reminder &&
+          reminder.role === "storytellerMessage" &&
+          reminder.quotaUnread
+        )
+      );
     },
     isTouchDevice() {
       return (

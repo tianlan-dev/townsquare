@@ -399,6 +399,11 @@ const state = () => ({
   onlinePlayerIds: [],
   pendingDeliveries: [],
   isDeliveryNoticeHidden: false,
+  activeReplyQuotaPlayerId: "",
+  activeReplyQuotaRemaining: 0,
+  selfReplyQuota: 0,
+  activeMessagePlayerId: "",
+  playerMessageResult: { seq: 0, ok: false, reason: "" },
   isUseOldOrder: {
     pithag: false,
     professor: false,
@@ -883,6 +888,33 @@ const mutations = {
     state.isGrimoireDistributed = val;
   },
   sendStorytellerMessage() {},
+  requestSetReplyQuota() {},
+  sendPlayerMessage() {},
+  setActiveReplyQuota(state, { playerId = "", remaining = 0 } = {}) {
+    const count = Number(remaining);
+    if (playerId && Number.isInteger(count) && count > 0) {
+      state.activeReplyQuotaPlayerId = String(playerId);
+      state.activeReplyQuotaRemaining = count;
+    } else {
+      state.activeReplyQuotaPlayerId = "";
+      state.activeReplyQuotaRemaining = 0;
+    }
+  },
+  setSelfReplyQuota(state, remaining = 0) {
+    const count = Number(remaining);
+    state.selfReplyQuota =
+      Number.isInteger(count) && count > 0 ? count : 0;
+  },
+  setActiveMessagePlayerId(state, playerId = "") {
+    state.activeMessagePlayerId = String(playerId || "");
+  },
+  recordPlayerMessageResult(state, { ok = false, reason = "" } = {}) {
+    state.playerMessageResult = {
+      seq: (state.playerMessageResult.seq || 0) + 1,
+      ok: !!ok,
+      reason: String(reason || ""),
+    };
+  },
   setClearInfoVersion(state, version) {
     const normalized = Number(version);
     state.clearInfoVersion =
@@ -903,6 +935,9 @@ const mutations = {
     state.isGrimoireDistributed = false;
     state.pendingDeliveries = [];
     state.isDeliveryNoticeHidden = false;
+    state.activeReplyQuotaPlayerId = "";
+    state.activeReplyQuotaRemaining = 0;
+    state.selfReplyQuota = 0;
     state.clearInfoVersion += 1;
   },
   setSessionId(state, sessionId) {

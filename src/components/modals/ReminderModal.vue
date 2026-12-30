@@ -272,63 +272,8 @@ export default {
           }).catch(() => null);
           return;
         }
-        const input = await this.showInputModal({
-          inputType: "storytellerMessage",
-          inputModal: "input",
-          inputData: {
-            name: [
-              `请输入要发送给 ${this.playerIndex + 1}号位（${
-                player.name || "未命名"
-              }）的传信内容`,
-            ],
-            length: 1,
-            placeholder: [""],
-          },
-        }).catch(() => null);
-        if (input === null) return;
-        const text = String(input[0] || "")
-          .trim()
-          .slice(0, 500);
-        if (!text) return;
-
-        const id = `stmsg-${Date.now()}-${Math.random()
-          .toString(36)
-          .slice(2, 8)}`;
-        const createdAt = new Date().toISOString();
-        const existingReminders = Array.isArray(player.reminders)
-          ? [...player.reminders]
-          : [];
-        const existingIndex = existingReminders.findIndex(
-          (item) => item && item.role === "storytellerMessage",
-        );
-        const existingMessages =
-          existingIndex >= 0 &&
-          Array.isArray(existingReminders[existingIndex].messages)
-            ? [...existingReminders[existingIndex].messages]
-            : [];
-        const nextReminder = {
-          role: "storytellerMessage",
-          name: "传信",
-          imageAlt: "storytellerMessage",
-          messages: [{ id, text, createdAt, unread: false }, ...existingMessages],
-        };
-        if (existingIndex >= 0) {
-          existingReminders.splice(existingIndex, 1, nextReminder);
-        } else {
-          existingReminders.unshift(nextReminder);
-        }
-        this.$store.commit("players/update", {
-          player,
-          property: "reminders",
-          value: existingReminders,
-        });
-        this.$store.commit("session/sendStorytellerMessage", {
-          playerId: player.id,
-          index: this.playerIndex,
-          id,
-          text,
-          createdAt,
-        });
+        this.$store.commit("toggleModal", "reminder");
+        this.$emit("open-message", this.playerIndex);
         return;
       }
 

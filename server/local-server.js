@@ -301,6 +301,8 @@ const VALID_DELIVERY_KINDS = new Set([
 ]);
 const MAX_PRONOUNS_CHARS = 40;
 const MAX_PASSWORD_CHARS = 128;
+const MAX_PLAYER_REPLY_CHARS = 100;
+const MAX_REPLY_QUOTA = 5;
 const ADMIN_TAKEOVER_CODE = String(process.env.ADMIN_TAKEOVER_CODE || "")
   .trim()
   .slice(0, 128);
@@ -831,6 +833,7 @@ function createRoomRecord(roomCode, storyteller, params = {}) {
     announcedMembers: new Set(),
     pendingSeatVacates: new Map(),
     pendingDeliveries: new Map(),
+    replyQuota: null,
     deliverySeq: 0,
     createdAt: now(),
     lastActiveAt: now(),
@@ -936,6 +939,7 @@ const HOST_DIRECT_COMMANDS = new Set([
   "otherNight",
   "passwordResult",
   "player",
+  "replyQuotaUpdate",
   "reviewDetails",
   "reviewDetailsFingerprint",
   "stId",
@@ -954,6 +958,7 @@ const PLAYER_DIRECT_TO_HOST_COMMANDS = new Set([
   "getStId",
   "joinCheck",
   "passwordCheck",
+  "playerMessage",
   "requestReviewDetails",
   "usingRole",
   "vote",
@@ -1093,11 +1098,13 @@ function sanitizeHostPayload(command, params) {
     const createdAt = String(params.createdAt || "").slice(0, 40);
     const index = Number.isInteger(params.index) ? params.index : -1;
     const clearInfoVersion = Number(params.clearInfoVersion);
+    const grantReplies = sanitizeReplyQuotaCount(params.grantReplies);
     return {
       id,
       index,
       text,
       createdAt,
+      ...(grantReplies > 0 ? { grantReplies } : {}),
       ...(Number.isInteger(clearInfoVersion) && clearInfoVersion > 0
         ? { clearInfoVersion }
         : {}),
@@ -1398,6 +1405,10 @@ function unregisterPresence(room, socket, name) {
   if (room.pendingDeliveries && room.pendingDeliveries.delete(playerId)) {
     sendHostDeliveryStatus(room);
   }
+  if (room.replyQuota && room.replyQuota.playerId === playerId) {
+    room.replyQuota = null;
+    sendHostReplyQuotaState(room);
+  }
   if (isHostOnline(room)) {
     send(room.host, "claim", [-1, playerId, playerName, ""]);
     send(room.host, "bye", playerId);
@@ -1531,6 +1542,7 @@ function closeRoomAndUnbindMembers(room, reason = "房间已被说书人解散�
   room.members.clear();
   room.announcedMembers.clear();
   if (room.pendingDeliveries) room.pendingDeliveries.clear();
+  room.replyQuota = null;
   room.host = null;
   rooms.delete(channel);
   markRoomCodeCleaned(channel);
@@ -1572,6 +1584,10 @@ function removePlayerFromCurrentRoom(player, reason = "玩家已离开房间") {
   room.announcedMembers.delete(player.playerId);
   room.clients.delete(player.playerId);
   if (room.pendingDeliveries) room.pendingDeliveries.delete(player.playerId);
+  if (room.replyQuota && room.replyQuota.playerId === player.playerId) {
+    room.replyQuota = null;
+    sendHostReplyQuotaState(room);
+  }
   sendHostOnlinePlayers(room);
   sendHostDeliveryStatus(room);
   announcePresence(room, { playerId: player.playerId }, "leave", playerName);
@@ -1793,6 +1809,205 @@ function sendHostDeliveryStatus(room) {
   send(room.host, "deliveryStatus", deliveryStatusPayload(room));
 }
 
+function sanitizeReplyQuotaCount(value) {
+  const count = Number(value);
+  if (!Number.isInteger(count) || count <= 0) return 0;
+  return Math.min(count, MAX_REPLY_QUOTA);
+}
+
+function sendHostReplyQuotaState(room) {
+  if (!isHostOnline(room)) return;
+  const active =
+    room && room.replyQuota && room.replyQuota.remaining > 0
+      ? room.replyQuota
+      : null;
+  send(room.host, "replyQuotaState", {
+    playerId: active ? active.playerId : "",
+    remaining: active ? active.remaining : 0,
+  });
+}
+
+function stripPendingReplyQuotaForPlayer(room, playerId) {
+  if (!room || !room.pendingDeliveries || !playerId) return false;
+  const queue = room.pendingDeliveries.get(playerId);
+  if (!Array.isArray(queue) || !queue.length) return false;
+  let changed = false;
+  const nextQueue = [];
+  queue.forEach((entry) => {
+    if (entry && entry.command === "replyQuotaUpdate") {
+      changed = true;
+      return;
+    }
+    if (
+      entry &&
+      entry.command === "storytellerMessage" &&
+      entry.params &&
+      entry.params.grantReplies
+    ) {
+      entry.params = { ...entry.params };
+      delete entry.params.grantReplies;
+    }
+    nextQueue.push(entry);
+  });
+  if (changed) {
+    if (nextQueue.length) {
+      room.pendingDeliveries.set(playerId, nextQueue);
+    } else {
+      room.pendingDeliveries.delete(playerId);
+    }
+  }
+  return changed;
+}
+
+function setRoomReplyQuota(
+  room,
+  targetPlayerId,
+  rawQuota,
+  { notifyTarget = false, clearInfoVersion = 0 } = {},
+) {
+  if (!room) return;
+  const quota = sanitizeReplyQuotaCount(rawQuota);
+  const safeTarget = safePlayerId(targetPlayerId);
+  const previous =
+    room.replyQuota && room.replyQuota.remaining > 0 ? room.replyQuota : null;
+  let deliveryChanged = false;
+
+  if (previous && (quota <= 0 || previous.playerId !== safeTarget)) {
+    if (stripPendingReplyQuotaForPlayer(room, previous.playerId)) {
+      deliveryChanged = true;
+    }
+    const prevSocket = room.clients.get(previous.playerId);
+    if (prevSocket && prevSocket.readyState === WebSocket.OPEN) {
+      send(prevSocket, "replyQuotaUpdate", { remaining: 0, revoked: true });
+    }
+  }
+
+  if (quota > 0 && safeTarget && room.members.has(safeTarget)) {
+    if (stripPendingReplyQuotaForPlayer(room, safeTarget)) {
+      deliveryChanged = true;
+    }
+    room.replyQuota = {
+      playerId: safeTarget,
+      remaining: quota,
+    };
+    if (notifyTarget) {
+      const normalizedVersion = Number(clearInfoVersion);
+      const payload = {
+        remaining: quota,
+        granted: true,
+        ...(Number.isInteger(normalizedVersion) && normalizedVersion > 0
+          ? { clearInfoVersion: normalizedVersion }
+          : {}),
+      };
+      const entry = enqueuePendingDelivery(
+        room,
+        safeTarget,
+        "replyQuotaUpdate",
+        payload,
+        {
+          kind: "message",
+          clearInfoVersion:
+            Number.isInteger(normalizedVersion) && normalizedVersion > 0
+              ? normalizedVersion
+              : 0,
+        },
+      );
+      deliveryChanged = true;
+      const targetSocket = room.clients.get(safeTarget);
+      if (entry && targetSocket && targetSocket.readyState === WebSocket.OPEN) {
+        send(targetSocket, "deliver", {
+          deliveryId: entry.deliveryId,
+          command: entry.command,
+          params: entry.params,
+          clearInfoVersion: entry.clearInfoVersion,
+        });
+      }
+    }
+  } else {
+    room.replyQuota = null;
+  }
+
+  sendHostReplyQuotaState(room);
+  if (deliveryChanged) {
+    sendHostDeliveryStatus(room);
+  }
+}
+
+function handleSetReplyQuota(room, socket, params = {}) {
+  if (!room || !socket.isHost) return;
+  if (!params || typeof params !== "object" || Array.isArray(params)) return;
+  const targetPlayerId = safePlayerId(params.playerId);
+  const quota = sanitizeReplyQuotaCount(params.quota);
+  if (quota > 0 && (!targetPlayerId || !room.members.has(targetPlayerId))) {
+    return;
+  }
+  setRoomReplyQuota(room, targetPlayerId, quota, {
+    notifyTarget: quota > 0 && params.notify !== false,
+    clearInfoVersion: params.clearInfoVersion,
+  });
+}
+
+function handlePlayerMessage(room, sender, params) {
+  if (!room || !sender || sender.isHost || !isSocketRoomMember(sender)) return;
+  if (!isHostOnline(room)) {
+    send(sender, "playerMessageRejected", { reason: "hostOffline" });
+    return;
+  }
+  if (
+    !room.replyQuota ||
+    room.replyQuota.playerId !== sender.playerId ||
+    room.replyQuota.remaining <= 0
+  ) {
+    send(sender, "playerMessageRejected", { reason: "noQuota" });
+    return;
+  }
+  const rawText =
+    params && typeof params === "object" && !Array.isArray(params)
+      ? params.text
+      : "";
+  const text = typeof rawText === "string" ? rawText.trim() : "";
+  if (!text) {
+    send(sender, "playerMessageRejected", { reason: "empty" });
+    return;
+  }
+  if ([...text].length > MAX_PLAYER_REPLY_CHARS) {
+    send(sender, "playerMessageRejected", {
+      reason: "tooLong",
+      maxLength: MAX_PLAYER_REPLY_CHARS,
+    });
+    return;
+  }
+
+  const nextRemaining = room.replyQuota.remaining - 1;
+  room.replyQuota =
+    nextRemaining > 0
+      ? { playerId: sender.playerId, remaining: nextRemaining }
+      : null;
+
+  const player = roomPlayer(room, sender.playerId);
+  const seat = playerSeat(room, sender);
+  const id = `plmsg-${now()}-${crypto.randomBytes(4).toString("hex")}`;
+  const createdAt = new Date().toISOString();
+  const displayPlayerName =
+    (player && player.name) || room.members.get(sender.playerId) || "玩家";
+
+  send(room.host, "playerMessage", {
+    id,
+    playerId: sender.playerId,
+    seat: Number.isInteger(seat) ? seat : -1,
+    name: displayPlayerName,
+    text,
+    createdAt,
+  });
+  send(sender, "playerMessageAccepted", {
+    id,
+    text,
+    createdAt,
+    remaining: nextRemaining,
+  });
+  sendHostReplyQuotaState(room);
+}
+
 function enqueuePendingDelivery(room, targetId, command, params, meta = {}) {
   if (!room || !room.pendingDeliveries || !targetId) return null;
   const kind = VALID_DELIVERY_KINDS.has(meta.kind) ? meta.kind : "";
@@ -1879,6 +2094,26 @@ function routeDirect(room, sender, messages, feedback = false) {
           room.pendingDeliveries.clear();
           deliveryStatusChanged = true;
         }
+        if (room.replyQuota) {
+          setRoomReplyQuota(room, "", 0);
+        }
+      }
+      if (
+        command === "leaveSeat" &&
+        room.replyQuota &&
+        room.replyQuota.playerId === target
+      ) {
+        setRoomReplyQuota(room, "", 0);
+      }
+      if (
+        command === "storytellerMessage" &&
+        params &&
+        params.grantReplies > 0 &&
+        room.members.has(target)
+      ) {
+        setRoomReplyQuota(room, target, params.grantReplies, {
+          notifyTarget: false,
+        });
       }
       if (meta && meta.reliable === true && room.members.has(target)) {
         const entry = enqueuePendingDelivery(
@@ -1906,6 +2141,10 @@ function routeDirect(room, sender, messages, feedback = false) {
         return;
       }
     } else {
+      if (command === "playerMessage") {
+        handlePlayerMessage(room, sender, params);
+        return;
+      }
       params = normalizePlayerDirectPayload(room, sender, command, params);
       if (params === INVALID_PAYLOAD) return;
       if (command === "getGamestate") {
@@ -1961,6 +2200,7 @@ function handleRequest(room, socket, requests) {
       else broadcastLobby("setRoomDetails", activeRoomDetails());
       sendHostOnlinePlayers(room);
       sendHostDeliveryStatus(room);
+      sendHostReplyQuotaState(room);
     }
     send(socket, "allowHost", allowed);
   }
@@ -2140,6 +2380,9 @@ function handleSessionMessage(socket, raw) {
     case "direct":
       routeDirect(room, socket, params, feedback);
       break;
+    case "setReplyQuota":
+      handleSetReplyQuota(room, socket, params);
+      break;
     case "deliveryAck":
       if (isSocketRoomMember(socket) && !socket.isHost) {
         acknowledgeDeliveries(room, socket.playerId, params);
@@ -2179,6 +2422,9 @@ function handleSessionMessage(socket, raw) {
       if (socket.isHost) {
         params = sanitizeHostPayload(command, params);
         syncSeatsFromHostCommand(room, command, params);
+        if (command === "isReview" && params === true && room && room.replyQuota) {
+          setRoomReplyQuota(room, "", 0);
+        }
       } else {
         params = normalizePlayerRoomPayload(room, socket, command, params);
         if (params === INVALID_PAYLOAD) break;
@@ -2259,8 +2505,17 @@ function handleSessionAuth(socket, params = {}) {
   if (wantsHost) {
     sendHostOnlinePlayers(room);
     sendHostDeliveryStatus(room);
+    sendHostReplyQuotaState(room);
   } else {
     flushPendingDeliveries(room, player.playerId, socket);
+    const currentQuota =
+      room.replyQuota && room.replyQuota.playerId === player.playerId
+        ? room.replyQuota.remaining
+        : 0;
+    send(socket, "replyQuotaUpdate", {
+      remaining: currentQuota,
+      sync: true,
+    });
   }
 }
 
@@ -2689,6 +2944,9 @@ function handleTakeoverHost(socket, params = {}) {
     }
   }
   if (room.pendingDeliveries) room.pendingDeliveries.delete(player.playerId);
+  if (room.replyQuota && room.replyQuota.playerId === player.playerId) {
+    room.replyQuota = null;
+  }
 
   room.storytellerId = player.playerId;
   room.hostPlayerId = player.playerId;

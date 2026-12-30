@@ -352,6 +352,9 @@ export default new Vuex.Store({
       commit("session/setOnlinePlayerIds", []);
       commit("session/setPendingDeliveries", []);
       commit("session/setDeliveryNoticeHidden", false);
+      commit("session/setActiveReplyQuota", { playerId: "", remaining: 0 });
+      commit("session/setSelfReplyQuota", 0);
+      commit("session/setActiveMessagePlayerId", "");
       commit("session/setPlayerVotes", 1);
       commit("session/setSecretVote", false);
       commit("session/setIsReview", false);

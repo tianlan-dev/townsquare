@@ -136,7 +136,10 @@
       />
     </div>
 
-    <ReminderModal :player-index="selectedPlayer"></ReminderModal>
+    <ReminderModal
+      :player-index="selectedPlayer"
+      @open-message="openStorytellerMessageModal($event, { allowEmpty: true })"
+    ></ReminderModal>
     <StorytellerMessageModal
       :player-index="selectedPlayer"
     ></StorytellerMessageModal>
@@ -389,23 +392,32 @@ export default {
       this.selectedPlayer = playerIndex;
       this.$store.commit("toggleModal", "reminder");
     },
-    openStorytellerMessageModal(playerIndex) {
+    openStorytellerMessageModal(playerIndex, { allowEmpty = false } = {}) {
       const player = this.players[playerIndex];
-      if (!player || !Array.isArray(player.reminders)) return;
-      const idx = player.reminders.findIndex(
+      if (!player) return;
+      const reminders = Array.isArray(player.reminders) ? player.reminders : [];
+      const idx = reminders.findIndex(
         (item) => item && item.role === "storytellerMessage",
       );
-      if (idx < 0) return;
-      const existing = player.reminders[idx];
-      if (Array.isArray(existing.messages)) {
-        const hasUnread = existing.messages.some((msg) => msg && msg.unread);
-        if (hasUnread || existing.imageAlt !== "storytellerMessage") {
-          const nextReminders = [...player.reminders];
+      if (idx < 0 && !allowEmpty) return;
+      if (idx >= 0) {
+        const existing = reminders[idx];
+        const existingMessages = Array.isArray(existing.messages)
+          ? existing.messages
+          : [];
+        const hasUnread = existingMessages.some((msg) => msg && msg.unread);
+        if (
+          hasUnread ||
+          existing.quotaUnread ||
+          existing.imageAlt !== "storytellerMessage"
+        ) {
+          const nextReminders = [...reminders];
           nextReminders.splice(idx, 1, {
             ...existing,
-            name: "传信",
+            name: existingMessages.length ? "传信" : "可回复",
             imageAlt: "storytellerMessage",
-            messages: existing.messages.map((msg) => ({
+            quotaUnread: false,
+            messages: existingMessages.map((msg) => ({
               ...msg,
               unread: false,
             })),
@@ -418,7 +430,9 @@ export default {
         }
       }
       this.selectedPlayer = playerIndex;
-      this.$store.commit("toggleModal", "storytellerMessage");
+      if (!this.$store.state.modals.storytellerMessage) {
+        this.$store.commit("toggleModal", "storytellerMessage");
+      }
     },
     openRoleModal(playerIndex) {
       const player = this.players[playerIndex];
