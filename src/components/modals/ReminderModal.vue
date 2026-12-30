@@ -1,35 +1,64 @@
 <template>
   <Modal
-    v-if="modals.reminder && availableReminders.length && players[playerIndex]"
+    v-if="modals.reminder && players[playerIndex]"
     @close="toggleModal('reminder')"
   >
     <h3>选择一个提醒标记</h3>
-    <ul class="reminders">
-      <li
-        v-for="reminder in availableReminders"
-        class="reminder"
-        :class="[reminder.role]"
-        :key="reminder.role + ' ' + reminder.name"
-        @click="addReminder(reminder)"
+    <div class="reminder-sections">
+      <section class="reminder-section permanent-section">
+        <h4 class="section-title">常驻标记</h4>
+        <ul class="reminders">
+          <li
+            v-for="reminder in permanentReminders"
+            class="reminder"
+            :class="[reminder.role]"
+            :key="`permanent-${reminder.role}-${reminder.name}`"
+            @click="addReminder(reminder)"
+          >
+            <span
+              class="icon"
+              :style="{ backgroundImage: `url(${reminderIconUrl(reminder)})` }"
+            ></span>
+            <span class="text">{{ reminder.name }}</span>
+          </li>
+        </ul>
+      </section>
+
+      <section
+        v-if="roleReminderGroups.length"
+        class="reminder-section role-section"
       >
-        <span
-          class="icon"
-          :style="{
-            backgroundImage: `url(${
-              shouldUseImageUrl(reminder.image)
-                ? reminder.image
-                : require(
-                    '../../assets/icons/' +
-                      (reminder.imageAlt ||
-                        reminder.role.replace(/old1$/, '')) +
-                      '.png',
-                  )
-            })`,
-          }"
-        ></span>
-        <span class="text">{{ reminder.name }}</span>
-      </li>
-    </ul>
+        <h4 class="section-title">角色标记</h4>
+        <div
+          v-for="group in roleReminderGroups"
+          :key="group.team"
+          class="reminder-team-group"
+          :class="group.team"
+        >
+          <div class="team-heading">
+            <span class="team-dot"></span>
+            <span>{{ group.label }}</span>
+          </div>
+          <ul class="reminders">
+            <li
+              v-for="(reminder, index) in group.items"
+              class="reminder"
+              :class="[reminder.role]"
+              :key="`${group.team}-${index}-${reminder.role}-${reminder.name}`"
+              @click="addReminder(reminder)"
+            >
+              <span
+                class="icon"
+                :style="{
+                  backgroundImage: `url(${reminderIconUrl(reminder)})`,
+                }"
+              ></span>
+              <span class="text">{{ reminder.name }}</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
   </Modal>
 </template>
 
@@ -37,25 +66,80 @@
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
 
+const TEAM_ORDER = [
+  "townsfolk",
+  "outsider",
+  "minion",
+  "demon",
+  "traveler",
+  "fabled",
+  "loric",
+  "other",
+];
+
+const DEFAULT_TEAM_LABELS = {
+  townsfolk: "镇民",
+  outsider: "外来者",
+  minion: "爪牙",
+  demon: "恶魔",
+  traveler: "旅行者",
+  fabled: "传奇角色",
+  loric: "奇遇角色",
+  other: "其他角色",
+};
+
+const normalizeReminderTeam = (team) => {
+  const normalized = String(team || "")
+    .trim()
+    .toLowerCase();
+  if (
+    normalized === "townsfolk" ||
+    normalized === "outsider" ||
+    normalized === "minion" ||
+    normalized === "demon" ||
+    normalized === "fabled" ||
+    normalized === "loric"
+  ) {
+    return normalized;
+  }
+  if (
+    normalized === "traveler" ||
+    normalized === "traveller" ||
+    normalized === "traveller2"
+  ) {
+    return "traveler";
+  }
+  return "other";
+};
+
 /**
  * Helper function that maps a reminder name with a role-based object that provides necessary visual data.
  * @param role The role for which the reminder should be generated
- * @return {function(*): {image: string|string[]|string|*, role: *, name: *, imageAlt: string|*}}
+ * @return {function(*): {image: string|string[]|string|*, role: *, name: *, imageAlt: string|*, team: string}}
  */
 const mapReminder =
-  ({ id, image, imageAlt }) =>
+  ({ id, image, imageAlt, team }) =>
   (name) => ({
     role: id,
     image,
     imageAlt,
     name,
+    team: normalizeReminderTeam(team),
   });
 
 export default {
   components: { Modal },
   props: ["playerIndex"],
   computed: {
-    availableReminders() {
+    permanentReminders() {
+      return [
+        { role: "executed", name: "已处决" },
+        { role: "good", name: "善良" },
+        { role: "evil", name: "邪恶" },
+        { role: "custom", name: "自定义" },
+      ];
+    },
+    roleReminders() {
       let reminders = [];
       const { players, bluffs } = this.$store.state.players;
       this.$store.state.roles.forEach((role) => {
@@ -83,7 +167,7 @@ export default {
           ];
         }
       });
-      // add fabled reminders
+      // add fabled / loric reminders
       this.$store.state.players.fabled.forEach((role) => {
         if (role.reminders && role.reminders.length)
           reminders = [...reminders, ...role.reminders.map(mapReminder(role))];
@@ -100,13 +184,23 @@ export default {
         }
       });
 
-      reminders.push({ role: "executed", name: "已处决" });
-      reminders.push({ role: "good", name: "善良" });
-      reminders.push({ role: "evil", name: "邪恶" });
-      reminders.push({ role: "custom", name: "自定义" });
       return reminders;
     },
-    ...mapState(["modals", "grimoire", "session"]),
+    roleReminderGroups() {
+      const grouped = new Map(TEAM_ORDER.map((team) => [team, []]));
+      this.roleReminders.forEach((reminder) => {
+        const team = grouped.has(reminder.team) ? reminder.team : "other";
+        grouped.get(team).push(reminder);
+      });
+      return TEAM_ORDER.map((team) => ({
+        team,
+        label:
+          (this.teamsNames && this.teamsNames[team]) ||
+          DEFAULT_TEAM_LABELS[team],
+        items: grouped.get(team),
+      })).filter((group) => group.items.length > 0);
+    },
+    ...mapState(["modals", "grimoire", "session", "teamsNames"]),
     ...mapState("players", ["players"]),
   },
   methods: {
@@ -123,6 +217,16 @@ export default {
       } catch (e) {
         return false;
       }
+    },
+    reminderIconUrl(reminder) {
+      if (this.shouldUseImageUrl(reminder.image)) {
+        return reminder.image;
+      }
+      return require(
+        "../../assets/icons/" +
+          (reminder.imageAlt || reminder.role.replace(/old1$/, "")) +
+          ".png",
+      );
     },
     async showInputModal({ inputType, inputModal, inputData }) {
       return new Promise((resolve, reject) => {
@@ -158,7 +262,14 @@ export default {
         if (!name) return;
         value = [...player.reminders, { role: "custom", name }];
       } else {
-        value = [...player.reminders, reminder];
+        const storedReminder = {
+          role: reminder.role,
+          name: reminder.name,
+        };
+        if (reminder.image !== undefined) storedReminder.image = reminder.image;
+        if (reminder.imageAlt !== undefined)
+          storedReminder.imageAlt = reminder.imageAlt;
+        value = [...player.reminders, storedReminder];
         this.$store.commit("toggleModal", "reminder");
       }
       this.$store.commit("players/update", {
@@ -166,9 +277,7 @@ export default {
         property: "reminders",
         value,
       });
-      const stReminders = value.filter(
-        (reminder) => reminder.role !== "custom",
-      );
+      const stReminders = value.filter((item) => item.role !== "custom");
       if (!this.session.isSpectator && reminder.role != "custom") {
         this.$store.commit("players/update", {
           player,
@@ -183,24 +292,156 @@ export default {
 </script>
 
 <style scoped lang="scss">
+@import "../../vars.scss";
+
+.reminder-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+
+.reminder-section {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.section-title {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  font-size: 0.95em;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.reminder-team-group {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.12);
+
+  &:first-of-type {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: none;
+  }
+
+  .team-heading {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    font-size: 0.85em;
+    font-weight: bold;
+    color: rgba(255, 255, 255, 0.86);
+  }
+
+  .team-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: 0 0 8px;
+    background: #aaa;
+  }
+
+  &.townsfolk {
+    .team-heading {
+      color: lighten($townsfolk, 22%);
+    }
+    .team-dot {
+      background: $townsfolk;
+    }
+  }
+
+  &.outsider {
+    .team-heading {
+      color: lighten($outsider, 14%);
+    }
+    .team-dot {
+      background: $outsider;
+    }
+  }
+
+  &.minion {
+    .team-heading {
+      color: lighten($minion, 18%);
+    }
+    .team-dot {
+      background: $minion;
+    }
+  }
+
+  &.demon {
+    .team-heading {
+      color: lighten($demon, 28%);
+    }
+    .team-dot {
+      background: $demon;
+    }
+  }
+
+  &.traveler {
+    .team-heading {
+      color: lighten($traveler, 24%);
+    }
+    .team-dot {
+      background: $traveler;
+    }
+  }
+
+  &.fabled {
+    .team-heading {
+      color: $fabled;
+    }
+    .team-dot {
+      background: $fabled;
+    }
+  }
+
+  &.loric {
+    .team-heading {
+      color: #6ce8c3;
+    }
+    .team-dot {
+      background: #4ce0b3;
+    }
+  }
+}
+
+ul.reminders {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 2px 0;
+}
+
 ul.reminders .reminder {
+  position: relative;
   background: url("../../assets/reminder.png") center center;
   background-size: 100%;
-  width: 14vh;
-  height: 14vh;
-  max-width: 100px;
-  max-height: 100px;
+  width: 12vh;
+  height: 12vh;
+  max-width: 92px;
+  max-height: 92px;
+  min-width: 64px;
+  min-height: 64px;
   display: flex;
   justify-content: center;
   align-items: center;
-  margin: 1%;
+  margin: 0;
 
   border-radius: 50%;
   border: 3px solid black;
   box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   line-height: 100%;
-  transition: transform 500ms ease;
+  transition: transform 250ms ease;
 
   .icon {
     position: absolute;
@@ -223,7 +464,7 @@ ul.reminders .reminder {
   }
 
   &:hover {
-    transform: scale(1.2);
+    transform: scale(1.12);
   }
 }
 </style>
