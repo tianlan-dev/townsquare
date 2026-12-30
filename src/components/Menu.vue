@@ -95,7 +95,13 @@
               @click="tab = 'session'"
             />
             <font-awesome-icon
+              icon="user"
+              v-if="isPlayerTabVisible"
+              @click="tab = 'player'"
+            />
+            <font-awesome-icon
               icon="theater-masks"
+              v-if="isCharactersTabVisible"
               @click="tab = 'characters'"
             />
             <font-awesome-icon
@@ -173,16 +179,12 @@
             </div>
           </template>
 
-          <template v-if="tab === 'players'">
-            <!-- Users -->
-            <li class="headline">房间和玩家</li>
+          <template v-if="tab === 'player' && isPlayerTabVisible">
+            <!-- Player -->
+            <li class="headline">玩家</li>
             <div class="options">
               <li
-                v-if="
-                  session.isSpectator &&
-                  session.sessionId &&
-                  session.claimedSeat < 0
-                "
+                v-if="session.sessionId && session.claimedSeat < 0"
                 @click="openClaimSeatDialog"
                 :class="{
                   disabled: !session.isStorytellerOnline || !vacantSeats.length,
@@ -191,19 +193,22 @@
                 坐下
               </li>
               <li
-                v-if="
-                  session.isSpectator &&
-                  session.sessionId &&
-                  session.claimedSeat >= 0
-                "
+                v-if="session.sessionId && session.claimedSeat >= 0"
                 @click="vacateSeatFromMenu"
                 :class="{ disabled: !session.isStorytellerOnline }"
               >
                 起立
               </li>
-              <li v-if="session.sessionId" @click="leaveSession">
-                {{ session.isSpectator ? "退出房间" : "解散房间" }}
-              </li>
+              <li @click="clearRoles" v-if="players.length">重置全部记录</li>
+              <li v-if="session.sessionId" @click="leaveSession">退出房间</li>
+            </div>
+          </template>
+
+          <template v-if="tab === 'players' && isPlayersTabVisible">
+            <!-- Users -->
+            <li class="headline">房间和玩家</li>
+            <div class="options">
+              <li v-if="session.sessionId" @click="leaveSession">解散房间</li>
               <li
                 v-if="session.sessionId && !session.isSpectator"
                 @click="showRoomPassword"
@@ -239,7 +244,7 @@
             </div>
           </template>
 
-          <template v-if="tab === 'characters'">
+          <template v-if="tab === 'characters' && isCharactersTabVisible">
             <!-- Characters -->
             <li class="headline">剧本和角色</li>
             <div class="options">
@@ -258,7 +263,7 @@
                 选择剧本
               </li>
               <li
-                v-if="edition.id === 'all'"
+                v-if="!session.isSpectator && edition.id === 'all'"
                 @click="selectEditionsAsk()"
                 :class="{ locked: session.isStorytelling }"
               >
@@ -274,12 +279,11 @@
               <li
                 v-if="!session.isSpectator"
                 @click="openAdvancedRoleSettings"
+                :class="{ locked: session.isStorytelling }"
               >
                 高级规则设置
               </li>
-              <li @click="clearRoles" v-if="players.length">
-                {{ session.isSpectator ? "重置全部记录" : "重开一局" }}
-              </li>
+              <li @click="clearRoles" v-if="players.length">重开一局</li>
             </div>
           </template>
 
@@ -373,8 +377,12 @@
         >
           使用原角色能力{{ isStoryConfigLocked ? "（说书中不可改）" : "" }}
         </button>
-        <button type="button" @click="openBootleggerFromAdvanced">
-          自定义私货商人
+        <button
+          type="button"
+          :disabled="isStoryConfigLocked"
+          @click="openBootleggerFromAdvanced"
+        >
+          自定义私货商人{{ isStoryConfigLocked ? "（说书中不可改）" : "" }}
         </button>
         <button
           type="button"
@@ -655,8 +663,14 @@ export default {
     isSessionTabVisible() {
       return !!this.session.sessionId && !this.session.isSpectator;
     },
+    isPlayerTabVisible() {
+      return !!this.session.sessionId && this.session.isSpectator;
+    },
+    isCharactersTabVisible() {
+      return !!this.session.sessionId && !this.session.isSpectator;
+    },
     isPlayersTabVisible() {
-      return !!this.session.sessionId;
+      return !!this.session.sessionId && !this.session.isSpectator;
     },
     vacantSeats() {
       return this.players
@@ -731,6 +745,11 @@ export default {
       this.selectingClaimSeat = false;
       this.ensureVisibleTab();
     },
+    "session.isStorytelling"(isStorytelling) {
+      if (isStorytelling) {
+        this.selectingAdvancedRoleSettings = false;
+      }
+    },
     "session.claimedSeat"(seat) {
       if (seat >= 0) {
         this.selectingClaimSeat = false;
@@ -747,6 +766,15 @@ export default {
   methods: {
     ensureVisibleTab() {
       if (!this.session.sessionId) return;
+      if (this.session.isSpectator) {
+        if (this.tab !== "player" && this.tab !== "help") {
+          this.tab = "player";
+        }
+        return;
+      }
+      if (this.tab === "player") {
+        this.tab = "session";
+      }
       if (this.tab === "session" && !this.isSessionTabVisible) {
         this.tab = "characters";
       }
@@ -1743,7 +1771,7 @@ export default {
       this.$store.commit("session/startStorytelling", this.players);
     },
     async customiseBootlegger() {
-      if (this.session.isSpectator) return;
+      if (this.session.isSpectator || this.isStoryConfigLocked) return;
 
       const input = await this.showInputModal({
         inputType: "bootlegger",
@@ -1824,7 +1852,7 @@ export default {
       }
     },
     openAdvancedRoleSettings() {
-      if (this.session.isSpectator) return;
+      if (this.session.isSpectator || this.isStoryConfigLocked) return;
       this.selectingOldOrder = false;
       this.selectingOldRole = false;
       this.selectingClaimSeat = false;
@@ -1844,6 +1872,7 @@ export default {
       this.useOldRoleAsk();
     },
     openBootleggerFromAdvanced() {
+      if (this.isStoryConfigLocked) return;
       this.selectingAdvancedRoleSettings = false;
       this.customiseBootlegger();
     },
@@ -2339,6 +2368,7 @@ export default {
           }
         }
         &.session .fa-book-open,
+        &.player .fa-user,
         &.players .fa-users,
         &.characters .fa-theater-masks,
         &.help .fa-question {
