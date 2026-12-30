@@ -124,14 +124,16 @@
                   locked: isStoryPreparation || session.isReview,
                 }"
               >
-                后退至前一阶段
+                <span>后退阶段</span>
+                <em class="phase-target">{{ previousPhaseLabel }}</em>
               </li>
               <li
                 v-if="!session.isSpectator"
                 @click="nextPhase"
                 :class="{ locked: isStoryPreparation || session.isReview }"
               >
-                前进到下一阶段
+                <span>前进阶段</span>
+                <em class="phase-target">{{ nextPhaseLabel }}</em>
               </li>
               <li
                 v-if="isOnlineStoryteller"
@@ -2408,6 +2410,12 @@ export default {
         font-style: normal;
         margin-left: 10px;
         font-size: 80%;
+
+        &.phase-target {
+          margin-left: 6px;
+          white-space: nowrap;
+          opacity: 0.85;
+        }
       }
     }
 
