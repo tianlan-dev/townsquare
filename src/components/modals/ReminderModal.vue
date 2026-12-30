@@ -100,6 +100,7 @@ export default {
         }
       });
 
+      reminders.push({ role: "executed", name: "已处决" });
       reminders.push({ role: "good", name: "善良" });
       reminders.push({ role: "evil", name: "邪恶" });
       reminders.push({ role: "custom", name: "自定义" });

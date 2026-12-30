@@ -271,8 +271,6 @@
               >
                 配置角色
               </li>
-              <li @click="toggleModal('reference')">角色技能表</li>
-              <li @click="toggleModal('nightOrder')">夜间顺序表</li>
               <li
                 v-if="!session.isSpectator"
                 @click="openAdvancedRoleSettings"

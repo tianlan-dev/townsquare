@@ -99,6 +99,32 @@
       <Vote v-else-if="session.nomination"></Vote>
     </transition>
     <TownSquare></TownSquare>
+    <div
+      v-if="showTownInfo && roles.size"
+      class="right-edge-tabs"
+      aria-label="剧本参考"
+    >
+      <button
+        type="button"
+        class="right-edge-tab"
+        :class="{ active: modals.reference }"
+        @click="toggleModal('reference')"
+        title="角色技能表 (R)"
+      >
+        <font-awesome-icon icon="address-card" />
+        <span>角色技能表</span>
+      </button>
+      <button
+        type="button"
+        class="right-edge-tab"
+        :class="{ active: modals.nightOrder }"
+        @click="toggleModal('nightOrder')"
+        title="夜间顺序表 (N)"
+      >
+        <font-awesome-icon icon="cloud-moon" />
+        <span>夜间顺序表</span>
+      </button>
+    </div>
     <Menu ref="menu" @trigger="handleTrigger($event)"></Menu>
     <ImageCropper ref="imageCropper" />
     <EditionModal />
@@ -166,7 +192,7 @@ export default {
     };
   },
   computed: {
-    ...mapState(["grimoire", "session", "modals", "notifications"]),
+    ...mapState(["grimoire", "session", "modals", "notifications", "roles"]),
     ...mapState("players", ["players"]),
     ...mapGetters(["phaseBackgrounds", "phaseInfo"]),
     isInRoom() {
@@ -338,6 +364,9 @@ export default {
     },
     hideDeliveryBanner() {
       this.$store.commit("session/setDeliveryNoticeHidden", true);
+    },
+    toggleModal(name) {
+      this.$store.commit("toggleModal", name);
     },
     hideSeatGuideBanner() {
       this.isSeatGuideHidden = true;
@@ -956,5 +985,96 @@ ul {
 
 #app:focus {
   outline: none;
+}
+
+.right-edge-tabs {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.right-edge-tab {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 11px 7px 11px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-right: none;
+  border-radius: 10px 0 0 10px;
+  background: rgba(12, 16, 28, 0.82);
+  color: rgba(255, 255, 255, 0.92);
+  box-shadow: -3px 2px 12px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  font-family: "Roboto Condensed", Arial, "Noto Sans", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  line-height: 1.1;
+  letter-spacing: 2px;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    padding-right 180ms ease;
+
+  svg {
+    font-size: 14px;
+    color: $townsfolk;
+    flex-shrink: 0;
+  }
+
+  span {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    padding-right: 11px;
+    background: rgba(22, 30, 50, 0.94);
+    border-color: rgba(255, 255, 255, 0.55);
+    color: #fff;
+  }
+
+  &.active {
+    padding-right: 11px;
+    background: rgba(31, 101, 255, 0.32);
+    border-color: rgba(130, 185, 255, 0.85);
+    color: #fff;
+
+    svg {
+      color: #ffd166;
+    }
+  }
+}
+
+@media screen and (max-width: 767.98px) {
+  .right-edge-tabs {
+    gap: 8px;
+  }
+
+  .right-edge-tab {
+    padding: 8px 5px 8px 6px;
+    font-size: 11.5px;
+    gap: 4px;
+    letter-spacing: 1px;
+
+    svg {
+      font-size: 12px;
+    }
+
+    &:hover,
+    &.active {
+      padding-right: 8px;
+    }
+  }
 }
 </style>
