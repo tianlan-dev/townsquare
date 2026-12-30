@@ -1465,7 +1465,7 @@ class LiveSession {
         voteReadyEligibleSeats: session.voteReadyEligibleSeats,
         voteReadySeats: session.voteReadySeats,
         voteReadyDismissedSeats: session.voteReadyDismissedSeats,
-        markedPlayer: session.isSecretVote ? -1 : session.markedPlayer,
+        markedPlayer: session.markedPlayer,
         timer: session.timer,
         isTimerRunning: session.isTimerRunning,
         voteHistory: session.voteHistory.map((vote) => ({
@@ -3057,10 +3057,13 @@ class LiveSession {
    * Set which player is on the block. ST only
    * @param playerIndex, player id or -1 for empty
    */
-  setMarked(playerIndex) {
+  setMarked(payload) {
     if (this._isSpectator) return;
-    if (this._store.state.session.isSecretVote) return;
-    this._send("marked", playerIndex);
+    const val = payload && typeof payload === "object" ? payload.val : payload;
+    this._send("marked", {
+      val: Number.isInteger(val) ? val : -1,
+      force: true,
+    });
   }
 
   /**

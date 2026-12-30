@@ -518,9 +518,9 @@ const mutations = {
     state.voteReadySeats = [];
     state.voteReadyDismissedSeats = [];
   },
-  setMarkedPlayer(state, { val, force }) {
-    if (!force && state.isSecretVote && val >= 0) return;
-    state.markedPlayer = val;
+  setMarkedPlayer(state, payload) {
+    const val = payload && typeof payload === "object" ? payload.val : payload;
+    state.markedPlayer = Number.isInteger(val) ? val : -1;
   },
   setNomination: set("nomination"),
   setNominationDay: set("nominationDay"),
