@@ -112,7 +112,8 @@
         title="角色技能表 (R)"
       >
         <font-awesome-icon icon="address-card" />
-        <span>角色技能表</span>
+        <span class="tab-label-full">角色技能表</span>
+        <span class="tab-label-short">技能表</span>
       </button>
       <button
         type="button"
@@ -122,7 +123,8 @@
         title="夜间顺序表 (N)"
       >
         <font-awesome-icon icon="cloud-moon" />
-        <span>夜间顺序表</span>
+        <span class="tab-label-full">夜间顺序表</span>
+        <span class="tab-label-short">夜序表</span>
       </button>
     </div>
     <Menu ref="menu" @trigger="handleTrigger($event)"></Menu>
@@ -1038,6 +1040,10 @@ ul {
     white-space: nowrap;
   }
 
+  .tab-label-short {
+    display: none;
+  }
+
   &:hover {
     padding-right: 11px;
     background: rgba(22, 30, 50, 0.94);
@@ -1059,22 +1065,61 @@ ul {
 
 @media screen and (max-width: 767.98px) {
   .right-edge-tabs {
-    gap: 8px;
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: auto;
+    transform: none;
+    flex-direction: row;
+    gap: 6px;
   }
 
   .right-edge-tab {
-    padding: 8px 5px 8px 6px;
-    font-size: 11.5px;
+    flex-direction: row;
     gap: 4px;
-    letter-spacing: 1px;
+    padding: 5px 9px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 999px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+    font-size: 11.5px;
+    letter-spacing: 0.5px;
 
     svg {
       font-size: 12px;
     }
 
+    span {
+      writing-mode: horizontal-tb;
+      text-orientation: mixed;
+    }
+
+    .tab-label-full {
+      display: none;
+    }
+
+    .tab-label-short {
+      display: inline;
+    }
+
     &:hover,
     &.active {
-      padding-right: 8px;
+      padding-right: 9px;
+    }
+  }
+}
+
+@media screen and (max-width: 359.98px) {
+  .right-edge-tabs {
+    left: 6px;
+    gap: 4px;
+  }
+
+  .right-edge-tab {
+    padding: 4px 7px;
+    font-size: 10.5px;
+
+    &:hover,
+    &.active {
+      padding-right: 7px;
     }
   }
 }
