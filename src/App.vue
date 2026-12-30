@@ -992,12 +992,13 @@ ul {
 
 .right-edge-tabs {
   position: fixed;
-  right: 0;
+  left: 0;
   top: 50%;
   transform: translateY(-50%);
   z-index: 60;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
   pointer-events: none;
 }
@@ -1009,13 +1010,13 @@ ul {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 11px 7px 11px 9px;
+  padding: 11px 9px 11px 7px;
   border: 1px solid rgba(255, 255, 255, 0.28);
-  border-right: none;
-  border-radius: 10px 0 0 10px;
+  border-left: none;
+  border-radius: 0 10px 10px 0;
   background: rgba(12, 16, 28, 0.82);
   color: rgba(255, 255, 255, 0.92);
-  box-shadow: -3px 2px 12px rgba(0, 0, 0, 0.5);
+  box-shadow: 3px 2px 12px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   font-family: "Roboto Condensed", Arial, "Noto Sans", "PingFang SC",
     "Microsoft YaHei", sans-serif;
@@ -1026,7 +1027,7 @@ ul {
     background-color 180ms ease,
     border-color 180ms ease,
     color 180ms ease,
-    padding-right 180ms ease;
+    padding-left 180ms ease;
 
   svg {
     font-size: 14px;
@@ -1045,14 +1046,14 @@ ul {
   }
 
   &:hover {
-    padding-right: 11px;
+    padding-left: 11px;
     background: rgba(22, 30, 50, 0.94);
     border-color: rgba(255, 255, 255, 0.55);
     color: #fff;
   }
 
   &.active {
-    padding-right: 11px;
+    padding-left: 11px;
     background: rgba(31, 101, 255, 0.32);
     border-color: rgba(130, 185, 255, 0.85);
     color: #fff;
@@ -1066,37 +1067,18 @@ ul {
 @media screen and (max-width: 767.98px) {
   .right-edge-tabs {
     top: calc(10px + clamp(72px, 12vw, 160px) + 6px);
-    left: 0;
-    right: auto;
     transform: none;
-    flex-direction: column;
-    align-items: flex-start;
     gap: 8px;
   }
 
   .right-edge-tab {
-    flex-direction: column;
     gap: 4px;
     padding: 8px 6px 8px 5px;
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    border-left: none;
-    border-radius: 0 10px 10px 0;
-    box-shadow: 3px 2px 12px rgba(0, 0, 0, 0.5);
     font-size: 11.5px;
     letter-spacing: 1px;
-    transition:
-      background-color 180ms ease,
-      border-color 180ms ease,
-      color 180ms ease,
-      padding-left 180ms ease;
 
     svg {
       font-size: 12px;
-    }
-
-    span {
-      writing-mode: vertical-rl;
-      text-orientation: upright;
     }
 
     .tab-label-full {
@@ -1109,7 +1091,6 @@ ul {
 
     &:hover,
     &.active {
-      padding-right: 6px;
       padding-left: 8px;
     }
   }
@@ -1126,7 +1107,6 @@ ul {
 
     &:hover,
     &.active {
-      padding-right: 5px;
       padding-left: 7px;
     }
   }
