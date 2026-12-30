@@ -297,6 +297,7 @@ const VALID_DELIVERY_KINDS = new Set([
   "bluff",
   "grimoire",
   "avatar",
+  "message",
 ]);
 const MAX_PRONOUNS_CHARS = 40;
 const MAX_PASSWORD_CHARS = 128;
@@ -939,6 +940,7 @@ const HOST_DIRECT_COMMANDS = new Set([
   "reviewDetailsFingerprint",
   "stId",
   "states",
+  "storytellerMessage",
   "syncPlayersStatus",
   "teamsNames",
   "useDefaultAvatar",
@@ -1080,6 +1082,25 @@ function sanitizeHostPayload(command, params) {
           ? params.reason
           : "occupied",
       occupantName: rawName,
+    };
+  } else if (command === "storytellerMessage") {
+    const id = String(params.id || "")
+      .replace(/[^A-Za-z0-9_-]/g, "")
+      .slice(0, 64);
+    const text = String(params.text || "")
+      .trim()
+      .slice(0, 500);
+    const createdAt = String(params.createdAt || "").slice(0, 40);
+    const index = Number.isInteger(params.index) ? params.index : -1;
+    const clearInfoVersion = Number(params.clearInfoVersion);
+    return {
+      id,
+      index,
+      text,
+      createdAt,
+      ...(Number.isInteger(clearInfoVersion) && clearInfoVersion > 0
+        ? { clearInfoVersion }
+        : {}),
     };
   }
   return params;

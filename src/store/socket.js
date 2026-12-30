@@ -595,6 +595,9 @@ class LiveSession {
       case "grimoire":
         this._updateGrimoire(params);
         break;
+      case "storytellerMessage":
+        this._handleStorytellerMessage(params);
+        break;
       case "reviewDetailsFingerprint":
         this._handleReviewDetailsFingerprint(params);
         break;
@@ -2897,6 +2900,122 @@ class LiveSession {
     }
   }
 
+  sendStorytellerMessage({ playerId, index, id, text, createdAt } = {}) {
+    if (this._isSpectator) return;
+    const cleanText = String(text || "").trim().slice(0, 500);
+    if (!playerId || !cleanText) return;
+    const clearInfoVersion = this._store.state.session.clearInfoVersion;
+    const messageId =
+      String(id || "") ||
+      `stmsg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const timestamp = String(createdAt || new Date().toISOString());
+    this._trackDeliveryBatch([playerId], "传信", "message");
+    this._sendReliableDirect(
+      playerId,
+      "storytellerMessage",
+      {
+        id: messageId,
+        index: Number.isInteger(index) ? index : -1,
+        text: cleanText,
+        createdAt: timestamp,
+        clearInfoVersion,
+      },
+      "message",
+    );
+  }
+
+  _queueStorytellerMessageAlert(text) {
+    if (!this._storytellerMessageAlertQueue) {
+      this._storytellerMessageAlertQueue = [];
+    }
+    this._storytellerMessageAlertQueue.push(text);
+    if (this._isShowingStorytellerMessageAlert) return;
+    this._drainStorytellerMessageAlerts();
+  }
+
+  async _drainStorytellerMessageAlerts() {
+    this._isShowingStorytellerMessageAlert = true;
+    try {
+      while (
+        this._storytellerMessageAlertQueue &&
+        this._storytellerMessageAlertQueue.length > 0
+      ) {
+        const nextText = this._storytellerMessageAlertQueue.shift();
+        await this.showInputModal({
+          inputType: "alert",
+          inputModal: "text",
+          inputData: {
+            name: [`收到说书人传信：\n${nextText}`],
+          },
+        }).catch(() => null);
+      }
+    } finally {
+      this._isShowingStorytellerMessageAlert = false;
+    }
+  }
+
+  _handleStorytellerMessage({ id, index, text, createdAt, clearInfoVersion } = {}) {
+    if (!this._isSpectator) return;
+    const cleanText = String(text || "").trim().slice(0, 500);
+    if (!cleanText) return;
+    this._syncClearInfoVersion(clearInfoVersion);
+
+    const players = this._store.state.players.players;
+    const selfId = this._store.state.session.playerId;
+    const targetPlayer =
+      players.find((player) => player && player.id === selfId) ||
+      (Number.isInteger(index) && index >= 0 ? players[index] : null);
+    if (!targetPlayer) return;
+
+    const messageId =
+      String(id || "") ||
+      `stmsg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const timestamp = String(createdAt || new Date().toISOString());
+
+    const existingReminders = Array.isArray(targetPlayer.reminders)
+      ? [...targetPlayer.reminders]
+      : [];
+    const existingIndex = existingReminders.findIndex(
+      (item) => item && item.role === "storytellerMessage",
+    );
+    const existingMessages =
+      existingIndex >= 0 && Array.isArray(existingReminders[existingIndex].messages)
+        ? [...existingReminders[existingIndex].messages]
+        : [];
+    if (existingMessages.some((item) => item && item.id === messageId)) {
+      return;
+    }
+
+    const nextMessages = [
+      {
+        id: messageId,
+        text: cleanText,
+        createdAt: timestamp,
+        unread: true,
+      },
+      ...existingMessages,
+    ];
+    const nextReminder = {
+      role: "storytellerMessage",
+      name: "新传信",
+      imageAlt: "storytellerMessageUnread",
+      messages: nextMessages,
+    };
+    if (existingIndex >= 0) {
+      existingReminders.splice(existingIndex, 1, nextReminder);
+    } else {
+      existingReminders.unshift(nextReminder);
+    }
+
+    this._store.commit("players/update", {
+      player: targetPlayer,
+      property: "reminders",
+      value: existingReminders,
+    });
+
+    this._queueStorytellerMessageAlert(cleanText);
+  }
+
   clearDistributedPlayerInfo() {
     if (this._isSpectator) return;
     this._pendingBatches = [];
@@ -4109,6 +4228,11 @@ export default (store) => {
       case "session/distributeGrimoire":
         if (payload && !state.session.isReview) {
           session.distributeGrimoire(payload);
+        }
+        break;
+      case "session/sendStorytellerMessage":
+        if (payload && !state.session.isReview) {
+          session.sendStorytellerMessage(payload);
         }
         break;
       case "session/clearDistributedPlayerInfo":

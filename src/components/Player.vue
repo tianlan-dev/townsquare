@@ -352,8 +352,11 @@
         class="reminder"
         :key="reminder.role + ' ' + reminder.name"
         v-for="reminder in reminders"
-        :class="[reminder.role]"
-        @click="removeReminder(reminder)"
+        :class="[
+          reminder.role,
+          { 'message-unread': isUnreadMessageReminder(reminder) },
+        ]"
+        @click="handleReminderClick(reminder)"
       >
         <span
           class="icon"
@@ -371,6 +374,11 @@
           }"
         ></span>
         <span class="text">{{ reminder.name }}</span>
+        <span
+          v-if="unreadMessageCount(reminder) > 0"
+          class="reminder-unread-badge"
+          >{{ unreadMessageCount(reminder) }}</span
+        >
       </div>
     </template>
     <div
@@ -791,6 +799,26 @@ export default {
 
       const name = input[0];
       this.updatePlayer("name", name, true);
+    },
+    unreadMessageCount(reminder) {
+      if (
+        !reminder ||
+        reminder.role !== "storytellerMessage" ||
+        !Array.isArray(reminder.messages)
+      ) {
+        return 0;
+      }
+      return reminder.messages.filter((msg) => msg && msg.unread).length;
+    },
+    isUnreadMessageReminder(reminder) {
+      return this.unreadMessageCount(reminder) > 0;
+    },
+    handleReminderClick(reminder) {
+      if (reminder && reminder.role === "storytellerMessage") {
+        this.$emit("trigger", ["openStorytellerMessageModal"]);
+        return;
+      }
+      this.removeReminder(reminder);
     },
     removeReminder(reminder) {
       if (this.session.isReview && this.session.isSpectator) return;
@@ -1785,6 +1813,42 @@ li.move:not(.from) .player .overlay svg.move {
     top: 5%;
   }
 
+  &.storytellerMessage {
+    box-shadow:
+      0 0 0 2px rgba(90, 165, 255, 0.85),
+      0 0 10px rgba(0, 0, 0, 0.75);
+
+    &:hover:after {
+      opacity: 0;
+    }
+
+    &.message-unread {
+      box-shadow:
+        0 0 0 2px rgba(255, 214, 102, 0.95),
+        0 0 14px rgba(255, 196, 0, 0.8);
+      animation: messagePulse 1.6s ease-in-out infinite;
+    }
+
+    .reminder-unread-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      box-sizing: border-box;
+      border-radius: 999px;
+      background: #e52424;
+      border: 1.5px solid #fff;
+      color: #fff;
+      font-size: 10px;
+      font-weight: bold;
+      line-height: 13px;
+      text-align: center;
+      pointer-events: none;
+    }
+  }
+
   &.add {
     opacity: 0;
     top: 30px;
@@ -1844,5 +1908,18 @@ li.move:not(.from) .player .overlay svg.move {
 #townsquare.public .reminder {
   opacity: 0;
   pointer-events: none;
+}
+@keyframes messagePulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgba(255, 214, 102, 0.95),
+      0 0 10px rgba(255, 196, 0, 0.65);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px rgba(255, 232, 140, 1),
+      0 0 18px rgba(255, 196, 0, 0.95);
+  }
 }
 </style>

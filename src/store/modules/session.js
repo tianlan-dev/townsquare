@@ -882,6 +882,7 @@ const mutations = {
   distributeGrimoire(state, { val }) {
     state.isGrimoireDistributed = val;
   },
+  sendStorytellerMessage() {},
   setClearInfoVersion(state, version) {
     const normalized = Number(version);
     state.clearInfoVersion =

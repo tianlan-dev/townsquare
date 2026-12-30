@@ -521,6 +521,11 @@ export default {
   outline: none;
 }
 
+.input-box label {
+  white-space: pre-line;
+  word-break: break-word;
+}
+
 .input-box button {
   padding: 8px 15px;
   border: none;

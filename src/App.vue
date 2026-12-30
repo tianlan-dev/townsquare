@@ -213,6 +213,7 @@ export default {
         bluff: "伪装",
         grimoire: "魔典",
         avatar: "头像",
+        message: "传信",
       };
       return (this.session.pendingDeliveries || []).map((entry) => {
         const seatIndex = this.players.findIndex(

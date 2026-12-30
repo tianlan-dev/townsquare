@@ -103,7 +103,9 @@ const snapshotPlayers = (players = []) =>
     roleId: roleIdOf(player),
     role: roleCatalogEntry(player.role),
     reminders: Array.isArray(player.reminders)
-      ? player.reminders.map(normalizeReminder)
+      ? player.reminders
+          .filter((reminder) => !reminder || reminder.role !== "storytellerMessage")
+          .map(normalizeReminder)
       : [],
     isDead: !!player.isDead,
   }));

@@ -137,6 +137,9 @@
     </div>
 
     <ReminderModal :player-index="selectedPlayer"></ReminderModal>
+    <StorytellerMessageModal
+      :player-index="selectedPlayer"
+    ></StorytellerMessageModal>
     <RoleModal :player-index="selectedPlayer"></RoleModal>
   </div>
 </template>
@@ -146,6 +149,7 @@ import { mapGetters, mapState } from "vuex";
 import Player from "./Player";
 import Token from "./Token";
 import ReminderModal from "./modals/ReminderModal";
+import StorytellerMessageModal from "./modals/StorytellerMessageModal";
 import RoleModal from "./modals/RoleModal";
 
 export default {
@@ -154,6 +158,7 @@ export default {
     Token,
     RoleModal,
     ReminderModal,
+    StorytellerMessageModal,
   },
   computed: {
     ...mapGetters({ nightOrder: "players/nightOrder", phaseInfo: "phaseInfo" }),
@@ -383,6 +388,37 @@ export default {
     openReminderModal(playerIndex) {
       this.selectedPlayer = playerIndex;
       this.$store.commit("toggleModal", "reminder");
+    },
+    openStorytellerMessageModal(playerIndex) {
+      const player = this.players[playerIndex];
+      if (!player || !Array.isArray(player.reminders)) return;
+      const idx = player.reminders.findIndex(
+        (item) => item && item.role === "storytellerMessage",
+      );
+      if (idx < 0) return;
+      const existing = player.reminders[idx];
+      if (Array.isArray(existing.messages)) {
+        const hasUnread = existing.messages.some((msg) => msg && msg.unread);
+        if (hasUnread || existing.imageAlt !== "storytellerMessage") {
+          const nextReminders = [...player.reminders];
+          nextReminders.splice(idx, 1, {
+            ...existing,
+            name: "传信",
+            imageAlt: "storytellerMessage",
+            messages: existing.messages.map((msg) => ({
+              ...msg,
+              unread: false,
+            })),
+          });
+          this.$store.commit("players/update", {
+            player,
+            property: "reminders",
+            value: nextReminders,
+          });
+        }
+      }
+      this.selectedPlayer = playerIndex;
+      this.$store.commit("toggleModal", "storytellerMessage");
     },
     openRoleModal(playerIndex) {
       const player = this.players[playerIndex];

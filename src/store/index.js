@@ -219,6 +219,7 @@ export default new Vuex.Store({
       nightOrder: false,
       reference: false,
       reminder: false,
+      storytellerMessage: false,
       role: false,
       roles: false,
       voteHistory: false,

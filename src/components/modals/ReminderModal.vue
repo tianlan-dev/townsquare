@@ -1,5 +1,6 @@
 <template>
   <Modal
+    name="reminder-modal"
     v-if="modals.reminder && players[playerIndex]"
     @close="toggleModal('reminder')"
   >
@@ -131,13 +132,29 @@ export default {
   components: { Modal },
   props: ["playerIndex"],
   computed: {
+    canSendStorytellerMessage() {
+      return (
+        !this.session.isSpectator &&
+        !!this.session.sessionId &&
+        !this.session.isReview
+      );
+    },
     permanentReminders() {
-      return [
+      const items = [];
+      if (this.canSendStorytellerMessage) {
+        items.push({
+          role: "storytellerMessage",
+          name: "传信",
+          imageAlt: "storytellerMessage",
+        });
+      }
+      items.push(
         { role: "executed", name: "已处决" },
         { role: "good", name: "善良" },
         { role: "evil", name: "邪恶" },
         { role: "custom", name: "自定义" },
-      ];
+      );
+      return items;
     },
     roleReminders() {
       let reminders = [];
@@ -244,6 +261,77 @@ export default {
       const player = this.$store.state.players.players[this.playerIndex];
       let value;
 
+      if (reminder.role === "storytellerMessage") {
+        if (!player || !player.id || player.id === "host") {
+          await this.showInputModal({
+            inputType: "alert",
+            inputModal: "text",
+            inputData: {
+              name: ["该座位暂无玩家，无法发送传信。"],
+            },
+          }).catch(() => null);
+          return;
+        }
+        const input = await this.showInputModal({
+          inputType: "storytellerMessage",
+          inputModal: "input",
+          inputData: {
+            name: [
+              `请输入要发送给 ${this.playerIndex + 1}号位（${
+                player.name || "未命名"
+              }）的传信内容`,
+            ],
+            length: 1,
+            placeholder: [""],
+          },
+        }).catch(() => null);
+        if (input === null) return;
+        const text = String(input[0] || "")
+          .trim()
+          .slice(0, 500);
+        if (!text) return;
+
+        const id = `stmsg-${Date.now()}-${Math.random()
+          .toString(36)
+          .slice(2, 8)}`;
+        const createdAt = new Date().toISOString();
+        const existingReminders = Array.isArray(player.reminders)
+          ? [...player.reminders]
+          : [];
+        const existingIndex = existingReminders.findIndex(
+          (item) => item && item.role === "storytellerMessage",
+        );
+        const existingMessages =
+          existingIndex >= 0 &&
+          Array.isArray(existingReminders[existingIndex].messages)
+            ? [...existingReminders[existingIndex].messages]
+            : [];
+        const nextReminder = {
+          role: "storytellerMessage",
+          name: "传信",
+          imageAlt: "storytellerMessage",
+          messages: [{ id, text, createdAt, unread: false }, ...existingMessages],
+        };
+        if (existingIndex >= 0) {
+          existingReminders.splice(existingIndex, 1, nextReminder);
+        } else {
+          existingReminders.unshift(nextReminder);
+        }
+        this.$store.commit("players/update", {
+          player,
+          property: "reminders",
+          value: existingReminders,
+        });
+        this.$store.commit("session/sendStorytellerMessage", {
+          playerId: player.id,
+          index: this.playerIndex,
+          id,
+          text,
+          createdAt,
+        });
+        return;
+      }
+
       if (reminder.role === "custom") {
         const input = await this.showInputModal({
           inputType: "reminder",
@@ -277,8 +365,14 @@ export default {
         property: "reminders",
         value,
       });
-      const stReminders = value.filter((item) => item.role !== "custom");
-      if (!this.session.isSpectator && reminder.role != "custom") {
+      const stReminders = value.filter(
+        (item) => item.role !== "custom" && item.role !== "storytellerMessage",
+      );
+      if (
+        !this.session.isSpectator &&
+        reminder.role !== "custom" &&
+        reminder.role !== "storytellerMessage"
+      ) {
         this.$store.commit("players/update", {
           player,
           property: "stReminders",
@@ -419,6 +513,7 @@ ul.reminders {
   gap: 8px;
   margin: 0;
   padding: 2px 0;
+  max-width: 100%;
 }
 
 ul.reminders .reminder {
@@ -465,6 +560,39 @@ ul.reminders .reminder {
 
   &:hover {
     transform: scale(1.12);
+  }
+}
+
+@media screen and (min-width: 768px) {
+  ul.reminders {
+    gap: 7px;
+  }
+
+  ul.reminders .reminder {
+    width: 70px;
+    height: 70px;
+    min-width: 70px;
+    min-height: 70px;
+    max-width: 70px;
+    max-height: 70px;
+    border-width: 2px;
+
+    .text {
+      font-size: 60%;
+    }
+  }
+}
+</style>
+
+<style lang="scss">
+@media screen and (min-width: 768px) {
+  .modal.reminder-modal {
+    width: min(92vw, 960px);
+    max-width: 960px;
+
+    ul.reminders {
+      max-width: 100%;
+    }
   }
 }
 </style>
