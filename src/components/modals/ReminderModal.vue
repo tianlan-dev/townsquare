@@ -455,7 +455,7 @@ ul.reminders {
   flex-wrap: wrap;
   justify-content: flex-start;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
   padding: 2px 0;
   max-width: 100%;
@@ -465,20 +465,20 @@ ul.reminders .reminder {
   position: relative;
   background: url("../../assets/reminder.png") center center;
   background-size: 100%;
-  width: 12vh;
-  height: 12vh;
-  max-width: 92px;
-  max-height: 92px;
-  min-width: 64px;
-  min-height: 64px;
+  width: 56px;
+  height: 56px;
+  max-width: 56px;
+  max-height: 56px;
+  min-width: 56px;
+  min-height: 56px;
   display: flex;
   justify-content: center;
   align-items: center;
   margin: 0;
 
   border-radius: 50%;
-  border: 3px solid black;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+  border: 2px solid black;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
   cursor: pointer;
   line-height: 100%;
   transition: transform 250ms ease;
@@ -495,16 +495,22 @@ ul.reminders .reminder {
 
   .text {
     color: black;
-    font-size: 65%;
+    font-size: 66%;
     font-weight: bold;
     text-align: center;
-    top: 28%;
-    width: 80%;
+    top: 26%;
+    width: 86%;
     line-height: 1;
   }
 
   &:hover {
     transform: scale(1.12);
+  }
+}
+
+@media screen and (max-width: 767.98px) {
+  .reminder-section {
+    padding: 8px 10px;
   }
 }
 
