@@ -3291,11 +3291,14 @@ class LiveSession {
     if (!incomingFingerprints.length) return;
     const receivedRecords =
       this._store.state.session.receivedReviewDetailsRecords || [];
-    const receivedSet = new Set(
-      receivedRecords
+    const deletedFingerprints =
+      this._store.state.session.deletedReviewDetailsFingerprints || [];
+    const receivedSet = new Set([
+      ...receivedRecords
         .map((record) => String((record && record.reviewFingerprint) || ""))
         .filter(Boolean),
-    );
+      ...deletedFingerprints.map((fp) => String(fp || "")).filter(Boolean),
+    ]);
     const missingFingerprints = incomingFingerprints.filter(
       (fp) => !receivedSet.has(fp),
     );

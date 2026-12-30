@@ -57,12 +57,16 @@ module.exports = (store) => {
 
   const saveReceivedReviewDetailsRecords = (state) => {
     localStorage.removeItem("receivedReviewDetails");
-    if (state.session.receivedReviewDetailsRecords.length) {
+    if (
+      state.session.receivedReviewDetailsRecords.length ||
+      state.session.deletedReviewDetailsFingerprints.length
+    ) {
       localStorage.setItem(
         "receivedReviewDetailsRecords",
         JSON.stringify({
           records: state.session.receivedReviewDetailsRecords,
           unreadIds: state.session.unreadReviewDetailsIds,
+          deletedFingerprints: state.session.deletedReviewDetailsFingerprints,
         }),
       );
     } else {
@@ -286,6 +290,9 @@ module.exports = (store) => {
     store.commit("session/setReceivedReviewDetailsRecords", {
       records: Array.isArray(stored) ? stored : stored.records,
       unreadIds: Array.isArray(stored) ? [] : stored.unreadIds,
+      deletedFingerprints: Array.isArray(stored)
+        ? []
+        : stored.deletedFingerprints,
     });
   } else if (localStorage.getItem("receivedReviewDetails")) {
     const details = JSON.parse(localStorage.getItem("receivedReviewDetails"));

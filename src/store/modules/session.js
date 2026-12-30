@@ -386,6 +386,7 @@ const state = () => ({
   activeGrimoireHistoryId: "",
   receivedReviewDetails: emptyReviewDetails(),
   receivedReviewDetailsRecords: [],
+  deletedReviewDetailsFingerprints: [],
   unreadReviewDetailsIds: [],
   hasUnreadReviewDetails: false,
   isVoteHistoryAllowed: true,
@@ -724,6 +725,12 @@ const mutations = {
     const incomingDetails = normalizeReviewDetails(details);
     const incomingKey = reviewRecordKey(incomingDetails);
     const incomingFingerprint = incomingDetails.reviewFingerprint;
+    if (
+      incomingFingerprint &&
+      state.deletedReviewDetailsFingerprints.includes(incomingFingerprint)
+    ) {
+      return;
+    }
     const exists = state.receivedReviewDetailsRecords.some((record) => {
       if (
         incomingFingerprint &&
@@ -760,9 +767,16 @@ const mutations = {
   },
   setReceivedReviewDetailsRecords(
     state,
-    { records = [], unreadIds = [] } = {},
+    { records = [], unreadIds = [], deletedFingerprints = [] } = {},
   ) {
     state.receivedReviewDetailsRecords = normalizeReviewRecords(records);
+    state.deletedReviewDetailsFingerprints = Array.from(
+      new Set(
+        (Array.isArray(deletedFingerprints) ? deletedFingerprints : [])
+          .map((fp) => String(fp || ""))
+          .filter(Boolean),
+      ),
+    ).slice(-200);
     state.receivedReviewDetails = normalizeReviewDetails(
       newestReviewRecord(state.receivedReviewDetailsRecords),
     );
@@ -780,6 +794,18 @@ const mutations = {
   deleteReceivedReviewDetailsRecord(state, recordId = "") {
     const key = String(recordId || "");
     if (!key) return;
+    const deletedFingerprints = state.receivedReviewDetailsRecords
+      .filter((record) => reviewRecordKey(record) === key)
+      .map((record) => String((record && record.reviewFingerprint) || ""))
+      .filter(Boolean);
+    if (deletedFingerprints.length) {
+      state.deletedReviewDetailsFingerprints = Array.from(
+        new Set([
+          ...state.deletedReviewDetailsFingerprints,
+          ...deletedFingerprints,
+        ]),
+      ).slice(-200);
+    }
     state.receivedReviewDetailsRecords =
       state.receivedReviewDetailsRecords.filter(
         (record) => reviewRecordKey(record) !== key,
