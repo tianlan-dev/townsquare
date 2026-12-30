@@ -24,6 +24,7 @@
           'vote-own': isOwnVoteVisible,
           'vote-self': canSelfVote,
           'vote-unknown': isVoteUnknown,
+          'voting-turn': isCurrentVoter,
           'vacant-seat-cta': isVacantSeatPromptActive,
         },
         player.role.team,
@@ -456,26 +457,44 @@ export default {
         tooltipSections: sections,
       };
     },
+    isExileNomination: function () {
+      const session = this.session;
+      if (!session.nomination) return false;
+      const nominee = this.players[session.nomination[1]];
+      return !!(nominee && nominee.role && nominee.role.team === "traveler");
+    },
+    canParticipateInVote: function () {
+      if (this.isExileNomination) return true;
+      return (
+        !this.player.isDead ||
+        (!this.player.isVoteless && !this.player.isSecretVoteless)
+      );
+    },
     voteLocked: function () {
       const session = this.session;
       const players = this.players.length;
       if (!session.nomination) return false;
+      if (!this.canParticipateInVote) return false;
       const indexAdjusted =
         (this.index - 1 + players - session.nomination[1]) % players;
       return indexAdjusted < session.lockedVote - 1;
     },
-    canSelfVote: function () {
+    isCurrentVoter: function () {
       const session = this.session;
-      if (!session.isSpectator) return false;
-      if (!session.nomination) return false;
-      if (!session.isStorytellerOnline) return false;
-      if (this.player.id !== session.playerId) return false;
-      if (this.player.isDead && this.player.isVoteless) return false;
-
       const players = this.players.length;
+      if (!session.nomination || !session.isVoteInProgress) return false;
+      if (session.lockedVote < 1 || session.lockedVote > players) return false;
+      if (!this.canParticipateInVote) return false;
       const indexAdjusted =
         (this.index - 1 + players - session.nomination[1]) % players;
       return indexAdjusted === session.lockedVote - 1;
+    },
+    canSelfVote: function () {
+      const session = this.session;
+      if (!session.isSpectator) return false;
+      if (!session.isStorytellerOnline) return false;
+      if (this.player.id !== session.playerId) return false;
+      return this.isCurrentVoter;
     },
     isVoteReadyEligible: function () {
       return (
@@ -489,7 +508,8 @@ export default {
     isVoteTokenActive: function () {
       if (!this.phaseInfo.isDay) return false;
       if (!this.session.nomination) return false;
-      if (this.session.isSpectator) return this.canSelfVote;
+      // 玩家在中央弹窗明确二选一投票，避免误点座位图标；说书人可点击已决定的座位修正票型
+      if (this.session.isSpectator) return false;
       return this.voteLocked;
     },
     nominationKey: function () {
@@ -521,18 +541,18 @@ export default {
       if (!session.isSpectator) return false;
       if (!session.isSecretVote || !session.nomination) return false;
       if (!session.isVoteInProgress) return false;
+      if (!this.voteLocked) return false;
       if (this.player.id !== session.playerId) return false;
-      const nominee = this.players[session.nomination[1]];
-      return !!nominee && nominee.role.team !== "traveler";
+      return !this.isExileNomination;
     },
     isVoteUnknown: function () {
       const session = this.session;
       if (!session.isSpectator) return false;
       if (!session.isSecretVote || !session.nomination) return false;
       if (!session.isVoteInProgress) return false;
+      if (!this.voteLocked) return false;
       if (this.player.id === session.playerId) return false;
-      const nominee = this.players[session.nomination[1]];
-      return !!nominee && nominee.role.team !== "traveler";
+      return !this.isExileNomination;
     },
     zoom: function () {
       const unit = this.windowWidth > this.windowHeight ? "vh" : "vw";
@@ -909,15 +929,11 @@ export default {
      * Allow the ST to override a locked vote.
      */
     vote() {
-      if (this.session.isSpectator && !this.canSelfVote) return;
-      if (!this.session.isSpectator && !this.voteLocked) return;
-      const nominee = this.session.nomination
-        ? this.players[this.session.nomination[1]]
-        : null;
-      const voteWeight =
-        nominee && nominee.role.team === "traveler"
-          ? 1
-          : Math.max(1, Number(this.player.votes) || 1);
+      if (this.session.isSpectator) return;
+      if (!this.voteLocked) return;
+      const voteWeight = this.isExileNomination
+        ? 1
+        : Math.max(1, Number(this.player.votes) || 1);
       this.$store.commit("session/voteSync", [
         this.index,
         this.session.votes[this.index] > 0 ? 0 : voteWeight,
@@ -1333,7 +1349,7 @@ export default {
   pointer-events: all;
 }
 
-// the seated player can mark their own current vote
+// the seated player can see their own cast vote during secret voting
 #townsquare.vote.spectator
   .player.vote-own:not(.vote-yes)
   .overlay
@@ -1341,28 +1357,15 @@ export default {
 #townsquare.vote.spectator
   .player.vote-own.vote-yes
   .overlay
-  svg.vote.fa-hand-paper,
-#townsquare.vote.spectator
-  .player.vote-self:not(.vote-yes)
-  .overlay
-  svg.vote.fa-times,
-#townsquare.vote.spectator
-  .player.vote-self.vote-yes
-  .overlay
   svg.vote.fa-hand-paper {
   opacity: 1;
   transform: scale(1);
 }
 
-#townsquare.vote.spectator
-  .player.vote-self:not(.vote-yes)
-  .overlay
-  svg.vote.fa-times,
-#townsquare.vote.spectator
-  .player.vote-self.vote-yes
-  .overlay
-  svg.vote.fa-hand-paper {
-  pointer-events: all;
+#townsquare.vote .player.voting-turn .token {
+  box-shadow:
+    0 0 0 3px rgba(255, 214, 102, 0.95),
+    0 0 18px rgba(255, 214, 102, 0.78);
 }
 
 #townsquare.vote.spectator .player.vote-unknown .overlay svg.vote,

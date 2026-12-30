@@ -11,56 +11,61 @@
       提名了 <em>{{ session.nomination[1] + 1 + ". " + nominee.name }}</em
       >！
       <br />
-      <em class="blue">
-        {{ voteTotal }}
-        票
-      </em>
+      <template v-if="isSecretVoteHiddenForSpectator">
+        <em class="blue">闭眼投票进行中</em>
+      </template>
+      <template v-else>
+        <em class="blue">
+          {{ voteTotal }}
+          票
+        </em>
+      </template>
 
-      <em v-if="nominee.role.team !== 'traveler'">
+      <em v-if="!isExileNomination">
         （满{{ Math.ceil(alive / 2) }}票通过）
       </em>
       <em v-else>（满{{ Math.ceil(players.length / 2) }}票通过）</em>
 
       <div v-if="!isDayPhase">只有白天阶段才能进行提名和投票操作。</div>
       <template v-else-if="!session.isSpectator">
-        <div v-if="!session.isVoteInProgress && session.lockedVote < 1">
-          每位玩家投票时间：
-          <font-awesome-icon
-            @mousedown.prevent="setVotingSpeed(-500)"
-            icon="minus-circle"
-          />
-          {{ session.votingSpeed / 1000 }}s
-          <font-awesome-icon
-            @mousedown.prevent="setVotingSpeed(500)"
-            icon="plus-circle"
-          />
+        <div class="current-voter-panel" v-if="session.isVoteInProgress && currentVoter">
+          <div class="current-voter-title">
+            当前投票：<em>{{ currentVoterLabel }}</em>
+          </div>
+          <div class="button-group">
+            <div class="button demon" @click="forceCurrentVote(true)">
+              帮 TA 投票
+            </div>
+            <div class="button townsfolk" @click="forceCurrentVote(false)">
+              帮 TA 不投
+            </div>
+          </div>
+        </div>
+        <div class="vote-finished-hint" v-else-if="isVoteFinished">
+          投票已结束，可核对票数后点击「记录」
         </div>
         <div class="button-group">
           <div
             class="button townsfolk"
-            v-if="!session.isVoteInProgress"
+            v-if="!session.isVoteInProgress && !isVoteFinished"
             :class="{ disabled: isVoteReadyWaiting }"
             @click="startVoteReady"
           >
             {{ isVoteReadyWaiting ? "等待准备" : "开始" }}
           </div>
-          <template v-else>
-            <div
-              v-if="session.isVoteInProgress"
-              class="button townsfolk"
-              :class="{ disabled: !session.lockedVote }"
-              @click="pause"
-            >
-              {{ voteTimer ? "暂停" : "继续" }}
-            </div>
-            <div class="button" @click="stop">重置</div>
-          </template>
+          <div
+            class="button"
+            v-if="session.isVoteInProgress || isVoteFinished"
+            @click="stop"
+          >
+            重置
+          </div>
           <div class="button townsfolk" v-if="canRecordVote" @click="record">
             记录
           </div>
           <div class="button demon" @click="finish">关闭</div>
         </div>
-        <div class="button-group mark" v-if="nominee.role.team !== 'traveler'">
+        <div class="button-group mark" v-if="!isExileNomination">
           <div
             class="button"
             :class="{
@@ -73,7 +78,11 @@
           <div class="button" @click="removeMarked">清除标记</div>
         </div>
 
-        <div class="secretVote" @click="setSecretVote()">
+        <div
+          class="secretVote"
+          v-if="!session.isVoteInProgress && !isVoteFinished"
+          @click="setSecretVote()"
+        >
           <span
             >闭眼投票
             <em
@@ -87,7 +96,7 @@
         </div>
         <div class="vote-ready-panel" v-if="isVoteReadyWaiting">
           <div>
-            等待玩家准备：{{ voteReadyCount }}/{{ voteReadyEligibleCount }}
+            等待有票玩家准备：{{ voteReadyCount }}/{{ voteReadyEligibleCount }}
           </div>
           <div class="vote-ready-list" v-if="voteReadyWaitingNames.length">
             未准备：{{ voteReadyWaitingNames.join("、") }}
@@ -104,43 +113,44 @@
           </div>
         </div>
       </template>
-      <template v-else-if="canVote">
-        <div v-if="!session.isVoteInProgress">
-          {{ session.votingSpeed / 1000 }} 秒投票间隔
-        </div>
-        <div class="button-group">
-          <div
-            class="button townsfolk"
-            @click="vote(false)"
-            :class="{ disabled: minVote }"
-          >
-            放下
-          </div>
-          <div
-            class="button demon"
-            @click="vote(true)"
-            :class="{ disabled: maxVote }"
-          >
-            投票
+      <template v-else-if="isMyTurnToVote">
+        <div class="current-voter-panel player-turn">
+          <div class="current-voter-title">轮到你投票了！请选择：</div>
+          <div class="button-group">
+            <div
+              class="button demon"
+              :class="{ disabled: isSubmittingCurrentVote }"
+              @click="vote(true)"
+            >
+              投票
+            </div>
+            <div
+              class="button townsfolk"
+              :class="{ disabled: isSubmittingCurrentVote }"
+              @click="vote(false)"
+            >
+              不投
+            </div>
           </div>
         </div>
       </template>
+      <div
+        class="current-voter-hint"
+        v-else-if="session.isVoteInProgress && currentVoter"
+      >
+        当前等待：{{ currentVoterLabel }} 决定…
+      </div>
+      <div class="vote-finished-hint" v-else-if="isVoteFinished">
+        投票已结束
+      </div>
       <div v-else-if="!player">请落座后投票！</div>
-      <div v-if="session.isSpectator" v-show="session.isSecretVote">
+      <div
+        v-if="session.isSpectator && !isSecretVoteHiddenForSpectator"
+        v-show="session.isSecretVote"
+      >
         闭眼投票
       </div>
     </div>
-    <transition name="blur">
-      <div
-        class="countdown"
-        v-if="session.isVoteInProgress && !session.lockedVote"
-      >
-        <span>3</span>
-        <span>2</span>
-        <span>1</span>
-        <span>开始</span>
-      </div>
-    </transition>
   </div>
 </template>
 
@@ -160,11 +170,18 @@ export default {
       const nomination = this.session.nomination[0];
       return {
         transform: `rotate(${Math.round((nomination / players) * 360)}deg)`,
-        transitionDuration: this.session.votingSpeed - 100 + "ms",
+        transitionDuration: "350ms",
       };
     },
     nominee: function () {
       return this.players[this.session.nomination[1]];
+    },
+    isExileNomination: function () {
+      return !!(
+        this.nominee &&
+        this.nominee.role &&
+        this.nominee.role.team === "traveler"
+      );
     },
     nomineeStyle: function () {
       const players = this.players.length;
@@ -173,49 +190,65 @@ export default {
       const rotation = (360 * (nomination + Math.min(lock, players))) / players;
       return {
         transform: `rotate(${Math.round(rotation)}deg)`,
-        transitionDuration: this.session.votingSpeed - 100 + "ms",
+        transitionDuration: "350ms",
       };
     },
     player: function () {
       return this.players.find((p) => p.id === this.session.playerId);
     },
-    maxVote: function () {
-      const index = this.players.findIndex(
-        (p) => p.id === this.session.playerId,
-      );
-      return index >= 0
-        ? !!this.session.votes[index] &&
-            this.session.votes[index] >= this.voteWeight
-        : false;
-    },
-    minVote: function () {
-      const index = this.players.findIndex(
-        (p) => p.id === this.session.playerId,
-      );
-      return index >= 0
-        ? !this.session.votes[index] || this.session.votes[index] <= 0
-        : true;
-    },
-    canVote: function () {
-      if (!this.isDayPhase) return false;
-      if (!this.player) return false;
-      if (this.session.isSpectator && !this.session.isStorytellerOnline) {
-        return false;
+    currentVoterSeat: function () {
+      if (!this.session.nomination || !this.session.isVoteInProgress) return -1;
+      const total = this.players.length;
+      if (this.session.lockedVote < 1 || this.session.lockedVote > total) {
+        return -1;
       }
-      if (!this.playerCanVote(this.player)) return false;
-      const session = this.session;
-      const players = this.players.length;
-      const index = this.players.indexOf(this.player);
-      const indexAdjusted =
-        (index - 1 + players - session.nomination[1]) % players;
-      return indexAdjusted === session.lockedVote - 1;
+      return (this.session.nomination[1] + this.session.lockedVote) % total;
     },
-    canRecordVote: function () {
+    currentVoter: function () {
+      return this.currentVoterSeat >= 0
+        ? this.players[this.currentVoterSeat]
+        : null;
+    },
+    currentVoterLabel: function () {
+      if (this.currentVoterSeat < 0) return "";
+      const name = this.currentVoter
+        ? this.currentVoter.name || "空座位"
+        : "空座位";
+      return `${this.currentVoterSeat + 1}. ${name}`;
+    },
+    isVoteFinished: function () {
       return (
-        this.isDayPhase &&
         !this.session.isVoteInProgress &&
         this.session.lockedVote > this.players.length
       );
+    },
+    isSecretVoteHiddenForSpectator: function () {
+      return (
+        this.session.isSpectator &&
+        this.session.isSecretVote &&
+        this.session.isVoteInProgress &&
+        !this.isExileNomination
+      );
+    },
+    isMyTurnToVote: function () {
+      if (!this.session.isSpectator) return false;
+      if (!this.isDayPhase) return false;
+      if (!this.session.isStorytellerOnline) return false;
+      if (!this.session.isVoteInProgress) return false;
+      if (!this.player || !this.playerCanVote(this.player)) return false;
+      return (
+        this.currentVoterSeat >= 0 &&
+        this.currentVoterSeat === this.currentPlayerSeat
+      );
+    },
+    isSubmittingCurrentVote: function () {
+      return (
+        this.submittingLockStep > 0 &&
+        this.submittingLockStep === this.session.lockedVote
+      );
+    },
+    canRecordVote: function () {
+      return this.isDayPhase && this.isVoteFinished;
     },
     isDayPhase: function () {
       return this.phaseInfo.isDay;
@@ -228,7 +261,7 @@ export default {
       );
     },
     voteWeight: function () {
-      if (this.nominee.role.team === "traveler") return 1;
+      if (this.isExileNomination) return 1;
       return this.player ? Math.max(1, Number(this.player.votes) || 1) : 1;
     },
     currentPlayerSeat: function () {
@@ -293,33 +326,37 @@ export default {
   },
   data() {
     return {
-      voteTimer: null,
+      submittingLockStep: 0,
     };
   },
   watch: {
     isVoteReadyComplete(val) {
       if (val) this.forceStartVote();
     },
-    "nominee.role.team": {
-      handler(val) {
-        if (val === "traveler") {
-          const index = this.players.findIndex(
-            (p) => p.id === this.session.playerId,
-          );
-          if (
-            index >= 0 &&
-            !!this.session.votes[index] &&
-            this.session.votes[index] > 1
-          )
-            this.$store.commit("session/voteSync", [index, 1]);
-        }
-      },
-      immediate: true,
+    "session.lockedVote"() {
+      this.submittingLockStep = 0;
+    },
+    "session.isVoteInProgress"(inProgress) {
+      if (!inProgress) this.submittingLockStep = 0;
     },
   },
   methods: {
     playerCanVote(player) {
-      return !!player && (!player.isDead || !player.isVoteless);
+      if (!player) return false;
+      if (this.isExileNomination) return true;
+      return !player.isDead || (!player.isVoteless && !player.isSecretVoteless);
+    },
+    nextEligibleLockStep(fromStep) {
+      const total = this.players.length;
+      if (!this.session.nomination || !total) return total + 1;
+      const nomineeIndex = this.session.nomination[1];
+      for (let step = Math.max(1, fromStep); step <= total; step++) {
+        const seatIndex = (nomineeIndex + step) % total;
+        if (this.playerCanVote(this.players[seatIndex])) {
+          return step;
+        }
+      }
+      return total + 1;
     },
     eligibleVoteReadySeats() {
       return this.players
@@ -336,7 +373,7 @@ export default {
     startVoteReady() {
       if (!this.isDayPhase) return;
       if (this.session.isSpectator) return;
-      if (this.session.isVoteInProgress) return;
+      if (this.session.isVoteInProgress || this.isVoteFinished) return;
       if (this.isVoteReadyWaiting) return;
       const eligibleSeats = this.eligibleVoteReadySeats();
       if (!eligibleSeats.length) {
@@ -358,63 +395,45 @@ export default {
       if (!this.isDayPhase) return;
       if (this.session.isVoteInProgress) return;
       this.$store.commit("session/clearVoteReady");
-      this.countdown();
-    },
-    countdown() {
-      if (!this.isDayPhase) return;
-      this.$store.commit("session/lockVote", 0);
       this.$store.commit("session/clearVotes");
-      this.$store.commit("session/setVoteInProgress", true);
-      this.voteTimer = setInterval(() => {
-        this.start();
-      }, 4000);
+      const firstStep = this.nextEligibleLockStep(1);
+      this.$store.commit("session/lockVote", firstStep);
+      this.$store.commit(
+        "session/setVoteInProgress",
+        firstStep <= this.players.length,
+      );
     },
-    start() {
+    forceCurrentVote(voteBool) {
+      if (this.session.isSpectator) return;
       if (!this.isDayPhase) return;
-      this.$store.commit("session/lockVote", 1);
-      this.$store.commit("session/setVoteInProgress", true);
-      clearInterval(this.voteTimer);
-      this.voteTimer = setInterval(() => {
-        this.$store.commit("session/lockVote");
-        if (this.session.lockedVote > this.players.length) {
-          clearInterval(this.voteTimer);
-          this.$store.commit("session/setVoteInProgress", false);
-        }
-      }, this.session.votingSpeed);
-    },
-    pause() {
-      if (!this.isDayPhase) return;
-      if (this.voteTimer) {
-        clearInterval(this.voteTimer);
-        this.voteTimer = null;
-      } else {
-        this.voteTimer = setInterval(() => {
-          this.$store.commit("session/lockVote");
-          if (this.session.lockedVote > this.players.length) {
-            clearInterval(this.voteTimer);
-            this.$store.commit("session/setVoteInProgress", false);
-          }
-        }, this.session.votingSpeed);
+      if (!this.session.isVoteInProgress) return;
+      if (this.currentVoterSeat < 0 || !this.currentVoter) return;
+      const voteWeight = this.isExileNomination
+        ? 1
+        : Math.max(1, Number(this.currentVoter.votes) || 1);
+      const finalVote = voteBool ? voteWeight : 0;
+      this.$store.commit("session/voteSync", [
+        this.currentVoterSeat,
+        finalVote,
+      ]);
+      const nextStep = this.nextEligibleLockStep(this.session.lockedVote + 1);
+      this.$store.commit("session/lockVote", nextStep);
+      if (nextStep > this.players.length) {
+        this.$store.commit("session/setVoteInProgress", false);
       }
     },
     stop() {
-      clearInterval(this.voteTimer);
-      this.voteTimer = null;
       this.$store.commit("session/clearVoteReady");
       this.$store.commit("session/setVoteInProgress", false);
       this.$store.commit("session/lockVote", 0);
       this.$store.commit("session/clearVotes");
     },
     finish() {
-      clearInterval(this.voteTimer);
-      this.voteTimer = null;
       this.$store.commit("session/clearVoteReady");
       this.$store.commit("session/nomination");
     },
     record() {
       if (!this.isDayPhase) return;
-      clearInterval(this.voteTimer);
-      this.voteTimer = null;
       this.$store.commit("session/addHistory", this.players);
       this.$store.commit("session/addVoteSelected", {
         selected: false,
@@ -428,6 +447,7 @@ export default {
       });
     },
     consumeRecordedGhostVotes() {
+      if (this.isExileNomination) return;
       this.players.forEach((player, index) => {
         if (
           player &&
@@ -443,22 +463,15 @@ export default {
         }
       });
     },
-    vote(vote) {
-      if (!this.canVote) return false;
-      const index = this.players.findIndex(
-        (p) => p.id === this.session.playerId,
-      );
+    vote(voteBool) {
+      if (!this.isMyTurnToVote || this.isSubmittingCurrentVote) return false;
+      const index = this.currentPlayerSeat;
       if (index >= 0) {
+        this.submittingLockStep = this.session.lockedVote;
         this.$store.commit("session/voteSync", [
           index,
-          vote ? this.voteWeight : 0,
+          voteBool ? this.voteWeight : 0,
         ]);
-      }
-    },
-    setVotingSpeed(diff) {
-      const speed = Math.round(this.session.votingSpeed + diff);
-      if (speed >= 2000) {
-        this.$store.commit("session/setVotingSpeed", speed);
       }
     },
     setMarked() {
@@ -705,6 +718,38 @@ export default {
   margin-top: 4px;
   font-size: 90%;
   color: #f2d7d7;
+}
+
+.current-voter-panel {
+  margin: 6px auto;
+  padding: 7px 10px;
+  max-width: 96%;
+  border: 2px solid rgba(255, 214, 102, 0.75);
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.76);
+  color: #fff;
+  font-size: 88%;
+  line-height: 1.35;
+
+  &.player-turn {
+    border-color: rgba(255, 214, 102, 0.95);
+    box-shadow: 0 0 14px rgba(255, 214, 102, 0.45);
+  }
+}
+
+.current-voter-title {
+  margin-bottom: 5px;
+  font-weight: bold;
+}
+
+.current-voter-hint,
+.vote-finished-hint {
+  margin: 6px auto;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #f3e5ab;
+  font-size: 85%;
 }
 
 img.icon {

@@ -1420,7 +1420,9 @@ class LiveSession {
             (player) => player.id === playerId,
           )
         : -1;
-      let votes = session.nomination ? Array.from(session.votes) : []; // 闭眼投票过程中只发送各玩家自己的真实投票情况
+      let votes = session.nomination
+        ? Array.from(session.votes, (v) => v || 0)
+        : []; // 闭眼投票过程中只发送各玩家自己的真实投票情况
       if (shouldHideSecretVotes && playerId === "") {
         votes = [];
       } else if (shouldHideSecretVotes && votes.length > 0) {
@@ -1429,7 +1431,7 @@ class LiveSession {
         );
         for (let i = 0; i < votes.length; i++) {
           // 如果不与playerIndex相同则调整至不投票状态，显示层会用问号盖住
-          if (i != playerIndex && votes[i] === true) votes[i] = false;
+          if (i !== playerIndex && votes[i]) votes[i] = false;
         }
       }
       this._sendDirect(playerId, "gs", {
@@ -1463,7 +1465,7 @@ class LiveSession {
         voteReadyEligibleSeats: session.voteReadyEligibleSeats,
         voteReadySeats: session.voteReadySeats,
         voteReadyDismissedSeats: session.voteReadyDismissedSeats,
-        markedPlayer: session.isSecretVote ? session.markedPlayer : -1,
+        markedPlayer: session.isSecretVote ? -1 : session.markedPlayer,
         timer: session.timer,
         isTimerRunning: session.isTimerRunning,
         voteHistory: session.voteHistory.map((vote) => ({
@@ -3078,53 +3080,72 @@ class LiveSession {
     });
   }
 
+  _isExileNomination() {
+    const { session, players } = this._store.state;
+    if (!session.nomination) return false;
+    const nominee = players.players[session.nomination[1]];
+    return !!(nominee && nominee.role && nominee.role.team === "traveler");
+  }
+
+  _canPlayerVote(player, isExile = this._isExileNomination()) {
+    if (!player) return false;
+    if (isExile) return true;
+    return !player.isDead || (!player.isVoteless && !player.isSecretVoteless);
+  }
+
+  _nextEligibleVoteLock(fromStep) {
+    const { session, players } = this._store.state;
+    const total = players.players.length;
+    if (!session.nomination || !total) return total + 1;
+    const nomineeIndex = session.nomination[1];
+    const isExile = this._isExileNomination();
+    for (let step = Math.max(1, fromStep); step <= total; step++) {
+      const seatIndex = (nomineeIndex + step) % total;
+      if (this._canPlayerVote(players.players[seatIndex], isExile)) {
+        return step;
+      }
+    }
+    return total + 1;
+  }
+
   /**
    * Send a vote. Player or ST
    * @param index Seat of the player
-   * @param sync Flag whether to sync this vote with others or not
    */
   vote([index]) {
     if (this._isSpectator && !this._store.state.session.isStorytellerOnline) {
       return;
     }
-    const player = this._store.state.players.players[index];
+    const { session, players } = this._store.state;
+    if (!session.nomination) return;
+    const player = players.players[index];
     if (!player) return;
-    if (this._isSpectator && player && player.isDead && player.isVoteless) {
+    const isExile = this._isExileNomination();
+    if (this._isSpectator) {
+      if (!session.isVoteInProgress) return;
+      if (session.playerId !== player.id) return;
+      if (!this._canPlayerVote(player, isExile)) return;
+      const total = players.players.length;
+      const indexAdjusted =
+        (index - 1 + total - session.nomination[1]) % total;
+      if (indexAdjusted !== session.lockedVote - 1) return;
+      // 玩家投票统一先发给说书人裁决，再由说书人权威广播并切到下一位
+      this._sendDirect("host", "vote", [
+        index,
+        session.votes[index] || 0,
+        false,
+      ]);
       return;
     }
-    if (
-      this._store.state.session.playerId === player.id ||
-      !this._isSpectator
-    ) {
-      if (
-        this._store.state.players.players[
-          this._store.state.session.nomination[1]
-        ].role.team === "traveler" ||
-        !this._store.state.session.isSecretVote
-      ) {
-        // send to everyone if exile or secret vote is off
-        // send vote only if it is your own vote or you are the storyteller
-        this._send("vote", [
-          index,
-          this._store.state.session.votes[index],
-          !this._isSpectator,
-        ]);
-      } else {
-        // otherwise only send direct messages
-        if (this._isSpectator) {
-          this._sendDirect("host", "vote", [
-            index,
-            this._store.state.session.votes[index],
-            !this._isSpectator,
-          ]);
-        } else {
-          this._sendDirect(player.id, "vote", [
-            index,
-            this._store.state.session.votes[index],
-            !this._isSpectator,
-          ]);
-        }
-      }
+
+    if (isExile || !session.isSecretVote) {
+      this._send("vote", [index, session.votes[index] || 0, true]);
+    } else if (player.id) {
+      this._sendDirect(player.id, "vote", [
+        index,
+        session.votes[index] || 0,
+        true,
+      ]);
     }
   }
 
@@ -3284,25 +3305,51 @@ class LiveSession {
    * @param fromST
    */
   _handleVote([index, vote, fromST]) {
-    // do not reveal vote when anonymous voting is in progress, unless it's ST changing that player's vote
-    const votingPlayer = this._store.state.players.players[index];
-    if (!votingPlayer) return;
-    if (!fromST && votingPlayer.isDead && votingPlayer.isVoteless) return;
-    const voteId = votingPlayer.id;
-    if (
-      this._isSpectator &&
-      voteId != this._store.state.session.playerId &&
-      this._store.state.session.isSecretVote &&
-      this._store.state.session.isVoteInProgress &&
-      this._store.state.players.players[this._store.state.session.nomination[1]]
-        .role.team != "traveler"
-    )
-      return;
-
     const { session, players } = this._store.state;
+    if (!session.nomination) return;
+    const votingPlayer = players.players[index];
+    if (!votingPlayer) return;
+    const isExile = this._isExileNomination();
     const playerCount = players.players.length;
     const indexAdjusted =
       (index - 1 + playerCount - session.nomination[1]) % playerCount;
+
+    if (!this._isSpectator) {
+      if (fromST) return;
+      if (!session.isVoteInProgress) return;
+      if (indexAdjusted !== session.lockedVote - 1) return;
+      if (!this._canPlayerVote(votingPlayer, isExile)) return;
+
+      const voteWeight = isExile
+        ? 1
+        : Math.max(1, Number(votingPlayer.votes) || 1);
+      const finalVote = vote ? voteWeight : 0;
+      this._store.commit("session/vote", [index, finalVote]);
+
+      if (isExile || !session.isSecretVote) {
+        this._send("vote", [index, finalVote, true]);
+      } else if (votingPlayer.id) {
+        this._sendDirect(votingPlayer.id, "vote", [index, finalVote, true]);
+      }
+
+      const nextStep = this._nextEligibleVoteLock(session.lockedVote + 1);
+      this._store.commit("session/lockVote", nextStep);
+      if (nextStep > playerCount) {
+        this._store.commit("session/setVoteInProgress", false);
+      }
+      return;
+    }
+
+    if (!fromST && !this._canPlayerVote(votingPlayer, isExile)) return;
+    const voteId = votingPlayer.id;
+    if (
+      voteId != session.playerId &&
+      session.isSecretVote &&
+      session.isVoteInProgress &&
+      !isExile
+    ) {
+      return;
+    }
     if (fromST || indexAdjusted === session.lockedVote - 1) {
       this._store.commit("session/vote", [index, vote]);
     }
@@ -3335,10 +3382,19 @@ class LiveSession {
    */
   lockVote() {
     if (this._isSpectator) return;
-    const { lockedVote, votes, nomination } = this._store.state.session;
+    const { lockedVote, votes, nomination, isSecretVote } =
+      this._store.state.session;
     const { players } = this._store.state.players;
-    const index = (nomination[1] + lockedVote - 1) % players.length;
-    this._send("lock", [this._store.state.session.lockedVote, votes[index]]);
+    if (!nomination || !players.length || lockedVote <= 1) {
+      this._send("lock", [lockedVote, null]);
+      return;
+    }
+    const isExile = this._isExileNomination();
+    const index =
+      (((nomination[1] + lockedVote - 1) % players.length) + players.length) %
+      players.length;
+    const payloadVote = isSecretVote && !isExile ? null : votes[index] || 0;
+    this._send("lock", [lockedVote, payloadVote]);
   }
 
   /**
@@ -3351,18 +3407,20 @@ class LiveSession {
     if (!this._isSpectator) return;
     this._store.commit("session/lockVote", lock);
 
-    if (lock > 1) {
-      const { lockedVote, nomination } = this._store.state.session;
+    if (lock > 1 && vote !== null && vote !== undefined) {
+      const { lockedVote, nomination, isSecretVote, playerId } =
+        this._store.state.session;
       const { players } = this._store.state.players;
-      const index = (nomination[1] + lockedVote - 1) % players.length;
+      if (!nomination || !players.length) return;
+      const isExile = this._isExileNomination();
+      const index =
+        (((nomination[1] + lockedVote - 1) % players.length) + players.length) %
+        players.length;
       const voteId = players[index] && players[index].id;
       // During secret voting, only the current player's own locked vote is shown.
       const displayVote =
-        this._store.state.session.isSecretVote &&
-        voteId !== this._store.state.session.playerId
-          ? false
-          : vote;
-      if (this._store.state.session.votes[index] !== vote) {
+        isSecretVote && !isExile && voteId !== playerId ? false : vote;
+      if (this._store.state.session.votes[index] !== displayVote) {
         this._store.commit("session/vote", [index, displayVote]);
       }
     }

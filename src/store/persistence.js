@@ -596,6 +596,26 @@ module.exports = (store) => {
         }
         break;
       }
+      case "session/setVoteHistory": {
+        if (state.session.voteHistory.length) {
+          localStorage.setItem(
+            "votes",
+            JSON.stringify(state.session.voteHistory),
+          );
+          localStorage.setItem(
+            "votesSelected",
+            JSON.stringify(
+              state.session.voteSelected.map((selected) => ({
+                selected: Boolean(selected),
+              })),
+            ),
+          );
+        } else {
+          localStorage.removeItem("votes");
+          localStorage.removeItem("votesSelected");
+        }
+        break;
+      }
       case "session/clearVoteHistory": {
         if (!localStorage.getItem("votes")) break;
         if (!localStorage.getItem("votesSelected")) break;
