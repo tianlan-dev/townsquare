@@ -261,7 +261,12 @@ export function evaluatePhaseAdvanceAlerts({
       players.forEach((player) => {
         if (!player || player.isDead || !player.role || !player.role.id) return;
         if (!player.role.noExecutionAlert) return;
-        if (player.role.id === "mayor" && aliveCount > 3) return;
+        if (
+          (player.role.id === "mayor" || player.role.name === "镇长") &&
+          aliveCount > 3
+        ) {
+          return;
+        }
         if (alertedRoles.has(player.role.id)) return;
         alertedRoles.add(player.role.id);
         items.push({

@@ -335,12 +335,20 @@ export default {
           : {};
         value = [...player.reminders, { role: "custom", name, ...expiryMeta }];
       } else {
-        const roleObject =
+        const baseRoleObject =
           this.$store.state.roles.get(reminder.role) ||
           this.$store.state.otherTravelers.get(reminder.role) ||
           this.$store.state.fabled.get(reminder.role) ||
           this.$store.getters.rolesJSONbyId.get(reminder.role) ||
           null;
+        const roleObject =
+          (baseRoleObject && baseRoleObject.reminderExpirations
+            ? baseRoleObject
+            : null) ||
+          (baseRoleObject &&
+            baseRoleObject.name &&
+            this.$store.getters.rolesJSONbyName.get(baseRoleObject.name)) ||
+          baseRoleObject;
         const expiryMeta = !this.session.isSpectator
           ? buildReminderExpiryMeta({
               roleObject,

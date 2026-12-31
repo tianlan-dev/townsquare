@@ -105,7 +105,8 @@
     "otherNight": 103,
     "edition": "tb",
     "reminderExpirations": {
-      "死于今日": "nextDawn"
+      "死于今日": "nextDawn",
+      "死于处决": "nextDawn"
     }
   },
   {
@@ -1194,7 +1195,8 @@
     "otherNight": 36,
     "edition": "snv",
     "reminderExpirations": {
-      "疯狂": "nextNight"
+      "疯狂": "nextNight",
+      "被洗脑": "nextNight"
     }
   },
   {
@@ -1871,7 +1873,8 @@
     "otherNight": 49,
     "edition": "exp",
     "reminderExpirations": {
-      "没有死亡": "nextDawn"
+      "没有死亡": "nextDawn",
+      "不会死亡": "nextDawn"
     }
   },
   {
@@ -2892,7 +2895,8 @@
     "otherNight": 67,
     "edition": "hdcs",
     "reminderExpirations": {
-      "善良中毒": "nextNight"
+      "善良中毒": "nextNight",
+      "全员中毒": "nextNight"
     }
   },
   {
@@ -3093,7 +3097,8 @@
     "otherNight": 14,
     "edition": "syyl",
     "reminderExpirations": {
-      "熟客": "nextDawn"
+      "熟客": "nextDawn",
+      "交换目标": "nextDawn"
     }
   },
   {
@@ -3126,7 +3131,8 @@
     "otherNight": 125,
     "edition": "syyl",
     "reminderExpirations": {
-      "死于处决": "nextDawn"
+      "死于处决": "nextDawn",
+      "死于今日": "nextDawn"
     }
   },
   {
@@ -3159,7 +3165,8 @@
     "otherNight": 27,
     "edition": "syyl",
     "reminderExpirations": {
-      "保护": "nextDawn"
+      "保护": "nextDawn",
+      "不会死亡": "nextDawn"
     }
   },
   {
@@ -3248,7 +3255,8 @@
     "otherNight": 114,
     "edition": "syyl",
     "reminderExpirations": {
-      "客死他乡": "nextDawn"
+      "客死他乡": "nextDawn",
+      "死于今日": "nextDawn"
     }
   },
   {
@@ -3354,7 +3362,8 @@
     "otherNight": 80,
     "edition": "syyl",
     "reminderExpirations": {
-      "保留能力": "nextNight"
+      "保留能力": "nextNight",
+      "死亡并保留能力": "nextNight"
     }
   },
   {

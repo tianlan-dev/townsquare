@@ -157,6 +157,9 @@ const editionJSONbyId = new Map(
   editionJSON.map((edition) => [edition.id, edition]),
 );
 const rolesJSONbyId = new Map(rolesJSON.map((role) => [role.id, role]));
+const rolesJSONbyName = new Map(
+  rolesJSON.filter((role) => role && role.name).map((role) => [role.name, role]),
+);
 const fabled = new Map(fabledJSON.map((role) => [role.id, role]));
 
 // jinxes
@@ -296,6 +299,7 @@ export default new Vuex.Store({
       return customRoles;
     },
     rolesJSONbyId: () => rolesJSONbyId,
+    rolesJSONbyName: () => rolesJSONbyName,
     phaseInfo: ({ grimoire }) => getPhaseInfo(grimoire.phaseIndex),
     phaseLabelByIndex: () => (phaseIndex) => getPhaseInfo(phaseIndex).label,
     phaseBackgrounds: ({ edition, grimoire }) =>
@@ -689,7 +693,31 @@ export default new Vuex.Store({
               ? { ...existing, ...extraFlags }
               : existing;
           }
-          return Object.assign({}, customRole, role);
+          const officialByName = role.name
+            ? rolesJSONbyName.get(role.name)
+            : null;
+          const inheritedAutoRules = {};
+          if (officialByName) {
+            if (officialByName.reminderExpirations && !role.reminderExpirations) {
+              inheritedAutoRules.reminderExpirations =
+                officialByName.reminderExpirations;
+            }
+            if (officialByName.onDeathAlert && !role.onDeathAlert) {
+              inheritedAutoRules.onDeathAlert = officialByName.onDeathAlert;
+            }
+            if (
+              officialByName.aliveThresholdAlert &&
+              !role.aliveThresholdAlert
+            ) {
+              inheritedAutoRules.aliveThresholdAlert =
+                officialByName.aliveThresholdAlert;
+            }
+            if (officialByName.noExecutionAlert && !role.noExecutionAlert) {
+              inheritedAutoRules.noExecutionAlert =
+                officialByName.noExecutionAlert;
+            }
+          }
+          return Object.assign({}, customRole, inheritedAutoRules, role);
         })
         // default empty icons and placeholders, clean up firstNight / otherNight
         .map((role) => {
