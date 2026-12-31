@@ -568,6 +568,17 @@ body,
   user-select: text;
 }
 
+@media screen and (max-width: 767.98px), (hover: none), (pointer: coarse) {
+  #app
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+      [type="file"]
+    ),
+  #app textarea,
+  #app select {
+    font-size: max(16px, 1em);
+  }
+}
+
 html.mobile-role-info-open .token .ability,
 html.suppress-token-ability-tooltip .token .ability,
 .mobile-role-info-trigger.token .ability,

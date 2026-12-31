@@ -634,6 +634,12 @@ export default {
   }
 }
 
+@media screen and (max-width: 767.98px), (hover: none), (pointer: coarse) {
+  .compose-textarea {
+    font-size: 16px;
+  }
+}
+
 .quota-picker {
   display: flex;
   align-items: center;
