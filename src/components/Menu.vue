@@ -124,7 +124,7 @@
                   locked: isStoryPreparation || session.isReview,
                 }"
               >
-                <span>后退阶段</span>
+                <span class="phase-action-label">后退阶段</span>
                 <em class="phase-target">{{ previousPhaseLabel }}</em>
               </li>
               <li
@@ -132,7 +132,7 @@
                 @click="nextPhase"
                 :class="{ locked: isStoryPreparation || session.isReview }"
               >
-                <span>前进阶段</span>
+                <span class="phase-action-label">前进阶段</span>
                 <em class="phase-target">{{ nextPhaseLabel }}</em>
               </li>
               <li
@@ -659,6 +659,7 @@ export default {
     ...mapGetters(["defaultPlayerAvatar", "phaseLabelByIndex"]),
     previousPhaseLabel() {
       if (this.grimoire.phaseIndex <= 0) return "已是首夜";
+      if (this.grimoire.phaseIndex === 1) return "第1天首夜";
       return this.phaseLabelByIndex(this.grimoire.phaseIndex - 1);
     },
     nextPhaseLabel() {
@@ -2431,6 +2432,11 @@ export default {
       &.locked:hover {
         cursor: default;
         color: rgba(255, 255, 255, 0.45);
+      }
+
+      .phase-action-label {
+        white-space: nowrap;
+        flex-shrink: 0;
       }
 
       em {
