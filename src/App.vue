@@ -137,6 +137,7 @@
     <ReviewDetailsModal />
     <VoteHistoryModal />
     <GameStateModal />
+    <AutoReminderModal />
     <InputModal ref="input" />
     <MobileRoleInfoPanel />
     <Gradients />
@@ -160,6 +161,7 @@ import FabledModal from "@/components/modals/FabledModal";
 import VoteHistoryModal from "@/components/modals/VoteHistoryModal";
 import ReviewDetailsModal from "@/components/modals/ReviewDetailsModal";
 import GameStateModal from "@/components/modals/GameStateModal";
+import AutoReminderModal from "@/components/modals/AutoReminderModal";
 import InputModal from "@/components/modals/InputModal.vue";
 import MobileRoleInfoPanel from "@/components/MobileRoleInfoPanel.vue";
 
@@ -168,6 +170,7 @@ const touchLongPressQuery = "(hover: none), (pointer: coarse)";
 export default {
   components: {
     GameStateModal,
+    AutoReminderModal,
     ReviewDetailsModal,
     VoteHistoryModal,
     FabledModal,

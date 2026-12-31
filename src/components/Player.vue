@@ -399,6 +399,7 @@
 import Token from "./Token";
 import { mapGetters, mapState } from "vuex";
 import { DEFAULT_PLAYER_AVATARS } from "../playerAvatars";
+import { evaluatePlayerDeathAlerts } from "../store/storyteller-reminders";
 // import Vue from "vue";
 
 export default {
@@ -761,6 +762,14 @@ export default {
         this.$emit("trigger", ["openRoleModal"]);
     },
     toggleStatus() {
+      const wasDead = !!this.player.isDead;
+      const previousAliveCount = this.players.filter(
+        (p) => p && !p.isDead,
+      ).length;
+      const previousAliveNonTravelerCount = this.players.filter(
+        (p) => p && !p.isDead && (!p.role || p.role.team !== "traveler"),
+      ).length;
+
       if (this.grimoire.isPublic) {
         if (!this.player.isDead) {
           this.updatePlayer("isDead", true);
@@ -784,6 +793,18 @@ export default {
         if (this.player.isSecretVoteless) {
           this.updatePlayer("isSecretVoteless", false);
           this.updatePlayer("isVoteless", false);
+        }
+      }
+
+      if (!wasDead && this.player.isDead && !this.session.isSpectator) {
+        const alert = evaluatePlayerDeathAlerts({
+          state: this.$store.state,
+          playerIndex: this.index,
+          previousAliveCount,
+          previousAliveNonTravelerCount,
+        });
+        if (alert) {
+          this.$store.commit("openAutoReminderAlert", alert);
         }
       }
     },

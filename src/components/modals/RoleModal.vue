@@ -107,6 +107,7 @@
 import { mapMutations, mapState } from "vuex";
 import Modal from "./Modal";
 import Token from "../Token";
+import { evaluateRoleChangeAlerts } from "../../store/storyteller-reminders";
 
 export default {
   components: { Token, Modal },
@@ -158,6 +159,7 @@ export default {
       this.windowHeight = window.innerHeight;
     },
     setRole(role) {
+      let roleChangeAlert = null;
       if (this.playerIndex < 0) {
         // assign to bluff slot (index < 0)
         this.$store.commit("players/setBluff", {
@@ -168,14 +170,26 @@ export default {
         if (this.session.isSpectator && role.team === "traveler") return;
         // assign to player
         const player = this.$store.state.players.players[this.playerIndex];
+        const oldRole = player ? player.role : null;
         this.$store.commit("players/update", {
           player,
           property: "role",
           value: role,
         });
+        if (!this.session.isSpectator) {
+          roleChangeAlert = evaluateRoleChangeAlerts({
+            state: this.$store.state,
+            playerIndex: this.playerIndex,
+            oldRole,
+            newRole: role,
+          });
+        }
       }
       this.tab = "editionRoles";
       this.$store.commit("toggleModal", "role");
+      if (roleChangeAlert) {
+        this.$store.commit("openAutoReminderAlert", roleChangeAlert);
+      }
     },
     close() {
       this.tab = "editionRoles";

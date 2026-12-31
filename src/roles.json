@@ -103,7 +103,10 @@
     "ability": "每个夜晚*，你会得知今天白天死于处决的玩家的角色。",
     "firstNight": 0,
     "otherNight": 103,
-    "edition": "tb"
+    "edition": "tb",
+    "reminderExpirations": {
+      "死于今日": "nextDawn"
+    }
   },
   {
     "id": "monk",
@@ -118,7 +121,10 @@
     "ability": "每个夜晚*，你要选择除你以外的一名玩家：当晚恶魔的负面能力对他无效。",
     "firstNight": 0,
     "otherNight": 31,
-    "edition": "tb"
+    "edition": "tb",
+    "reminderExpirations": {
+      "保护": "nextDawn"
+    }
   },
   {
     "id": "ravenkeeper",
@@ -131,7 +137,8 @@
     "ability": "如果你在夜晚死亡，你会被唤醒，然后你要选择一名玩家：你会得知他的角色。",
     "firstNight": 0,
     "otherNight": 91,
-    "edition": "tb"
+    "edition": "tb",
+    "onDeathAlert": "守鸦人若在夜晚死亡，今晚需唤醒并让其查验一名玩家的角色。"
   },
   {
     "id": "virgin",
@@ -183,7 +190,12 @@
     "ability": "如果只有三名玩家存活且白天没有人被处决，你的阵营获胜。如果你在夜晚即将死亡，可能会有一名其他玩家代替你死亡。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "tb"
+    "edition": "tb",
+    "aliveThresholdAlert": {
+      "maxAlive": 3,
+      "message": "仅剩 3 名存活玩家且镇长存活：若白天无人被处决，善良阵营获胜。"
+    },
+    "noExecutionAlert": "今日似乎无人被处决，且场上有存活的镇长：若当前仅剩 3 名存活玩家，善良阵营获胜！"
   },
   {
     "id": "butler",
@@ -199,7 +211,10 @@
     "ability": "每个夜晚，你要选择除你以外的一名玩家：明天白天，只有他投票时你才能投票。",
     "firstNight": 63,
     "otherNight": 102,
-    "edition": "tb"
+    "edition": "tb",
+    "reminderExpirations": {
+      "主人": "nextNight"
+    }
   },
   {
     "id": "drunk",
@@ -254,7 +269,10 @@
     "ability": "每个夜晚，你要选择一名玩家：他在当晚和明天白天中毒。",
     "firstNight": 34,
     "otherNight": 19,
-    "edition": "tb"
+    "edition": "tb",
+    "reminderExpirations": {
+      "中毒": "nextNight"
+    }
   },
   {
     "id": "spy",
@@ -283,7 +301,12 @@
     "ability": "如果大于等于五名玩家存活时（旅行者不计算在内）恶魔死亡，你变成那个恶魔。",
     "firstNight": 0,
     "otherNight": 43,
-    "edition": "tb"
+    "edition": "tb",
+    "aliveThresholdAlert": {
+      "maxAlive": 4,
+      "nonTravelerOnly": true,
+      "message": "存活非旅行者玩家已不足 5 人，红唇女郎不再触发恶魔上位。"
+    }
   },
   {
     "id": "baron",
@@ -326,7 +349,10 @@
     "ability": "每个夜晚，你要选择除你以外的一名玩家：明天白天，他的投票算作三票。",
     "firstNight": 5,
     "otherNight": 6,
-    "edition": "tb"
+    "edition": "tb",
+    "reminderExpirations": {
+      "3票": "nextNight"
+    }
   },
   {
     "id": "thief",
@@ -342,7 +368,10 @@
     "ability": "每个夜晚，你要选择除你以外的一名玩家：明天白天他的投票会被算作负数。",
     "firstNight": 6,
     "otherNight": 7,
-    "edition": "tb"
+    "edition": "tb",
+    "reminderExpirations": {
+      "负票": "nextNight"
+    }
   },
   {
     "id": "gunslinger",
@@ -411,7 +440,10 @@
     "ability": "每个夜晚，你要选择一名存活的玩家：你或他之一会醉酒直到下个黄昏。你不会死亡。",
     "firstNight": 26,
     "otherNight": 13,
-    "edition": "bmr"
+    "edition": "bmr",
+    "reminderExpirations": {
+      "醉酒": "nextNight"
+    }
   },
   {
     "id": "chambermaid",
@@ -440,7 +472,10 @@
     "ability": "每个夜晚*，你要选择一名玩家（与上个夜晚不同）：如果你选中了恶魔，他会得知你是驱魔人，但他当晚不会因其自身能力而被唤醒。",
     "firstNight": 0,
     "otherNight": 46,
-    "edition": "bmr"
+    "edition": "bmr",
+    "reminderExpirations": {
+      "被选择": "nextDawn"
+    }
   },
   {
     "id": "innkeeper",
@@ -456,7 +491,11 @@
     "ability": "每个夜晚*，你要选择两名玩家：他们当晚不会死亡，但其中一人会醉酒到下个黄昏。",
     "firstNight": 0,
     "otherNight": 22,
-    "edition": "bmr"
+    "edition": "bmr",
+    "reminderExpirations": {
+      "不会死亡": "nextDawn",
+      "醉酒": "nextNight"
+    }
   },
   {
     "id": "gambler",
@@ -505,7 +544,12 @@
     "ability": "每局游戏限一次，在夜晚时，你可以选择一个角色：如果该角色在场，该角色之一从当晚开始醉酒三天三夜。",
     "firstNight": 38,
     "otherNight": 23,
-    "edition": "bmr"
+    "edition": "bmr",
+    "reminderExpirations": {
+      "醉酒1": "nextNight",
+      "醉酒2": "secondNight",
+      "醉酒3": "thirdNight"
+    }
   },
   {
     "id": "professor",
@@ -535,7 +579,10 @@
     "ability": "当一名爪牙死于处决时，除了你和旅行者以外的所有其他玩家醉酒直到明天黄昏。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "bmr"
+    "edition": "bmr",
+    "reminderExpirations": {
+      "全员醉酒": "secondNight"
+    }
   },
   {
     "id": "tealady",
@@ -605,7 +652,8 @@
     "ability": "当你得知你死亡时，你要公开选择一名存活的玩家。如果他是善良的，在当晚他会死亡。",
     "firstNight": 0,
     "otherNight": 86,
-    "edition": "bmr"
+    "edition": "bmr",
+    "onDeathAlert": "月之子已死亡，其得知死讯后需公开选择一名存活玩家，若为善良则在当晚死亡。"
   },
   {
     "id": "goon",
@@ -619,7 +667,10 @@
     "ability": "每个夜晚，首个使用其自身能力选择了你的玩家会醉酒直到下个黄昏。你会转变为他的阵营。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "bmr"
+    "edition": "bmr",
+    "reminderExpirations": {
+      "醉酒": "nextNight"
+    }
   },
   {
     "id": "lunatic",
@@ -670,7 +721,10 @@
     "ability": "每个夜晚，你要选择一名存活的玩家（与上个夜晚不同）：如果明天白天他被处决，他不会死亡。",
     "firstNight": 42,
     "otherNight": 34,
-    "edition": "bmr"
+    "edition": "bmr",
+    "reminderExpirations": {
+      "处决不死": "nextNight"
+    }
   },
   {
     "id": "assassin",
@@ -714,7 +768,11 @@
     "ability": "每个夜晚*，如果今天白天没有人死亡，你会被唤醒并要选择一名玩家：他死亡。当你首次死亡后，你仍存活，但会被当作死亡。",
     "firstNight": 0,
     "otherNight": 52,
-    "edition": "bmr"
+    "edition": "bmr",
+    "reminderExpirations": {
+      "死于今日": "nextDawn"
+    },
+    "noExecutionAlert": "今日白天似乎无人死亡，且场上有存活的僵怖：今晚僵怖将被唤醒并可选择一名玩家死亡。"
   },
   {
     "id": "pukka",
@@ -1022,7 +1080,8 @@
     "ability": "如果恶魔杀死了你，在当晚你会被唤醒并得知两名玩家，其中一名是杀死你的那个恶魔。",
     "firstNight": 0,
     "otherNight": 92,
-    "edition": "snv"
+    "edition": "snv",
+    "onDeathAlert": "贤者若被恶魔杀死，今晚需唤醒并告知其两名玩家（其中之一是恶魔）。"
   },
   {
     "id": "mutant",
@@ -1049,7 +1108,8 @@
     "ability": "当你死亡时，会有一名玩家开始醉酒。",
     "firstNight": 0,
     "otherNight": 90,
-    "edition": "snv"
+    "edition": "snv",
+    "onDeathAlert": "心上人已死亡，请指定一名玩家从现在起永久醉酒（贴上心上人「醉酒」标记）。"
   },
   {
     "id": "barber",
@@ -1064,7 +1124,8 @@
     "ability": "如果你死亡，在当晚恶魔可以选择两名玩家（不能选择其他恶魔）交换角色。",
     "firstNight": 0,
     "otherNight": 89,
-    "edition": "snv"
+    "edition": "snv",
+    "onDeathAlert": "理发师已死亡，今晚恶魔可选择两名非恶魔玩家交换角色。"
   },
   {
     "id": "klutz",
@@ -1076,7 +1137,8 @@
     "ability": "当你得知你死亡时，你要公开选择一名存活的玩家：如果他是邪恶的，你的阵营落败。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "snv"
+    "edition": "snv",
+    "onDeathAlert": "笨蛋已死亡，其需公开选择一名存活玩家，若选中邪恶玩家则善良阵营落败。"
   },
   {
     "id": "eviltwin",
@@ -1107,7 +1169,14 @@
     "ability": "每个夜晚，你要选择一名玩家：如果他明天白天发起提名，他死亡。如果只有三名存活的玩家，你失去此能力。",
     "firstNight": 44,
     "otherNight": 35,
-    "edition": "snv"
+    "edition": "snv",
+    "reminderExpirations": {
+      "被诅咒": "nextNight"
+    },
+    "aliveThresholdAlert": {
+      "maxAlive": 3,
+      "message": "仅剩 3 名存活玩家，女巫已失去能力。"
+    }
   },
   {
     "id": "cerenovus",
@@ -1123,7 +1192,10 @@
     "ability": "每个夜晚，你要选择一名玩家和一个善良角色。他明天白天和夜晚需要“疯狂”地证明自己是这个角色，不然他可能被处决。",
     "firstNight": 45,
     "otherNight": 36,
-    "edition": "snv"
+    "edition": "snv",
+    "reminderExpirations": {
+      "疯狂": "nextNight"
+    }
   },
   {
     "id": "pithag",
@@ -1203,7 +1275,8 @@
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。镇民玩家的能力都会产生错误信息。如果白天没人被处决，邪恶阵营获胜。",
     "firstNight": 0,
     "otherNight": 58,
-    "edition": "snv"
+    "edition": "snv",
+    "noExecutionAlert": "今日似乎无人被处决，且场上有存活的涡流：若确实无人处决，邪恶阵营获胜！"
   },
   {
     "id": "barista",
@@ -1220,7 +1293,11 @@
     "ability": "每个夜晚，直至下个黄昏，由说书人二选一：1）一名玩家解除并免受醉酒和中毒影响，且会得知正确信息；2）一名玩家的能力可以生效两次。该玩家会得知是哪个效果。",
     "firstNight": 3,
     "otherNight": 2,
-    "edition": "snv"
+    "edition": "snv",
+    "reminderExpirations": {
+      "清醒且健康": "nextNight",
+      "行动两次": "nextNight"
+    }
   },
   {
     "id": "harlot",
@@ -1263,7 +1340,10 @@
     "ability": "每局游戏限一次，在夜晚时*，你可以选择一名死亡的玩家：他重新获得能力直到下个黄昏。",
     "firstNight": 0,
     "otherNight": 5,
-    "edition": "snv"
+    "edition": "snv",
+    "reminderExpirations": {
+      "重获能力": "nextNight"
+    }
   },
   {
     "id": "deviant",
@@ -1669,7 +1749,8 @@
     "firstNight": 12,
     "otherNight": 12,
     "edition": "exp",
-    "affectsEvilInfo": true
+    "affectsEvilInfo": true,
+    "onDeathAlert": "罂粟种植者已死亡，今晚请安排恶魔与爪牙互相认识。"
   },
   {
     "id": "cannibal",
@@ -1741,7 +1822,8 @@
     "ability": "如果恶魔杀死了你，所有玩家都会得知此事。从现在开始，你每天可以发起两次提名，每次投票时可以投两票。",
     "firstNight": 0,
     "otherNight": 97,
-    "edition": "exp"
+    "edition": "exp",
+    "onDeathAlert": "报丧女妖若被恶魔杀死，请公开宣布其触发能力（此后每轮可投两票且每天可提名两次）。"
   },
   {
     "id": "alsaahir",
@@ -1769,7 +1851,10 @@
     "ability": "每个夜晚*，你要选择一名玩家：如果当晚他醉酒或中毒，你死亡。",
     "firstNight": 0,
     "otherNight": 29,
-    "edition": "exp"
+    "edition": "exp",
+    "reminderExpirations": {
+      "被选择": "nextDawn"
+    }
   },
   {
     "id": "princess",
@@ -1784,7 +1869,10 @@
     "ability": "在你的首个白天，如果你提名并处决了一名玩家，当晚恶魔不会造成死亡。",
     "firstNight": 0,
     "otherNight": 49,
-    "edition": "exp"
+    "edition": "exp",
+    "reminderExpirations": {
+      "没有死亡": "nextDawn"
+    }
   },
   {
     "id": "townsfolks",
@@ -1838,7 +1926,8 @@
     "ability": "当你死亡时，说书人会获得一个爪牙能力。",
     "firstNight": 0,
     "otherNight": 93,
-    "edition": "exp"
+    "edition": "exp",
+    "onDeathAlert": "瘟疫医生已死亡，说书人将获得一个不在场爪牙的能力。"
   },
   {
     "id": "hatter",
@@ -1853,7 +1942,8 @@
     "ability": "如果你死亡，当晚爪牙和恶魔玩家可以选择变成新的爪牙和恶魔角色。",
     "firstNight": 0,
     "otherNight": 11,
-    "edition": "exp"
+    "edition": "exp",
+    "onDeathAlert": "帽匠已死亡，今晚爪牙与恶魔可选择更换新的邪恶角色。"
   },
   {
     "id": "puzzlemaster",
@@ -2109,7 +2199,11 @@
     "ability": "所有玩家在投票时闭眼，且票数会秘密统计。每个夜晚，你要选择自己是否醉酒直到下个黄昏。",
     "firstNight": 41,
     "otherNight": 33,
-    "edition": "exp"
+    "edition": "exp",
+    "reminderExpirations": {
+      "醉酒": "nextNight",
+      "即将被处决": "nextNight"
+    }
   },
   {
     "id": "vizier",
@@ -2172,7 +2266,10 @@
     "ability": "在等同于初始外来者数量的夜晚，所有镇民玩家中毒直到下个黄昏。[外来者数量任意]",
     "firstNight": 33,
     "otherNight": 18,
-    "edition": "exp"
+    "edition": "exp",
+    "reminderExpirations": {
+      "大限将至": "nextNight"
+    }
   },
   {
     "id": "wizard",
@@ -2498,7 +2595,10 @@
     "ability": "每个夜晚*，你要猜测今晚首个死亡的玩家与你的距离。如果你猜测正确，则除你以外的所有玩家今晚不会死亡，但你可能会死亡。",
     "firstNight": 0,
     "otherNight": 24,
-    "edition": "hdcs"
+    "edition": "hdcs",
+    "reminderExpirations": {
+      "警惕": "nextDawn"
+    }
   },
   {
     "id": "dianxiaoer",
@@ -2544,7 +2644,10 @@
     "ability": "每个夜晚，当有邪恶玩家的能力首次选择或影响与你邻近的存活玩家时，改为此次能力不生效并持续至下个黎明，且你会得知你的能力被触发。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "hdcs"
+    "edition": "hdcs",
+    "reminderExpirations": {
+      "已生效": "nextDawn"
+    }
   },
   {
     "id": "jinyiwei",
@@ -2560,7 +2663,10 @@
     "ability": "每个夜晚*，你要选择一名玩家：如果他在下个黄昏前死亡，你代替他死亡。",
     "firstNight": 0,
     "otherNight": 25,
-    "edition": "hdcs"
+    "edition": "hdcs",
+    "reminderExpirations": {
+      "保护": "nextNight"
+    }
   },
   {
     "id": "langzhong",
@@ -2630,7 +2736,10 @@
     "ability": "每个夜晚，你要选择一个镇民角色：他的能力会产生错误信息，直到下个黄昏。",
     "firstNight": 53,
     "otherNight": 32,
-    "edition": "hdcs"
+    "edition": "hdcs",
+    "reminderExpirations": {
+      "捣蛋": "nextNight"
+    }
   },
   {
     "id": "yinyangshi",
@@ -2676,7 +2785,8 @@
     "ability": "如果你死亡，当晚与你邻近的存活玩家之一可能会死亡。",
     "firstNight": 0,
     "otherNight": 87,
-    "edition": "hdcs"
+    "edition": "hdcs",
+    "onDeathAlert": "煞星已死亡，今晚与其邻近的一名存活玩家可能会死亡。"
   },
   {
     "id": "shijie",
@@ -2780,7 +2890,10 @@
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。如果你以这种方式杀死了一名与你邻近的镇民玩家，除旅行者外的所有善良玩家会中毒直到下个黄昏。",
     "firstNight": 0,
     "otherNight": 67,
-    "edition": "hdcs"
+    "edition": "hdcs",
+    "reminderExpirations": {
+      "善良中毒": "nextNight"
+    }
   },
   {
     "id": "qiongqi",
@@ -2845,7 +2958,10 @@
     "ability": "每个白天限一次，你可以公开选择一名其他玩家，让他选择一个非恶魔角色：你可能会获得这个角色的能力，直到下个黎明。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "hdcs"
+    "edition": "hdcs",
+    "reminderExpirations": {
+      "乞讨": "nextDawn"
+    }
   },
   {
     "id": "bingbi",
@@ -2858,7 +2974,8 @@
     "ability": "如果你在白天死亡，当晚你会得知一名善良玩家。如果你在夜晚死亡，当晚你会得知一名邪恶玩家。",
     "firstNight": 0,
     "otherNight": 96,
-    "edition": "syyl"
+    "edition": "syyl",
+    "onDeathAlert": "秉笔已死亡，今晚需按其昼夜死因告知一名善良或邪恶玩家。"
   },
   {
     "id": "chongfei",
@@ -2904,7 +3021,10 @@
     "ability": "每个夜晚*，你要选择一名玩家：如果你选中了恶魔，你死亡，然后他醉酒直到下个黎明。",
     "firstNight": 0,
     "otherNight": 47,
-    "edition": "syyl"
+    "edition": "syyl",
+    "reminderExpirations": {
+      "醉酒": "nextDawn"
+    }
   },
   {
     "id": "fangshi",
@@ -2971,7 +3091,10 @@
     "ability": "每个夜晚，你要选择两名存活玩家：如果他们阵营相同，今晚任何玩家使用自身能力选择他们之一作为目标时，改为选中另一名玩家。",
     "firstNight": 27,
     "otherNight": 14,
-    "edition": "syyl"
+    "edition": "syyl",
+    "reminderExpirations": {
+      "熟客": "nextDawn"
+    }
   },
   {
     "id": "ranfangfangzhu",
@@ -2985,7 +3108,8 @@
     "ability": "如果你在夜晚死亡，恶魔的能力变成“每个夜晚*，可能会有一名玩家死亡。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "syyl"
+    "edition": "syyl",
+    "onDeathAlert": "染坊坊主若在夜晚死亡，恶魔的能力变为“每个夜晚*，可能会有一名玩家死亡”。"
   },
   {
     "id": "shiguan",
@@ -3000,7 +3124,10 @@
     "ability": "每个夜晚*，如果今天白天有玩家死于处决，你会得知存活镇民的数量。",
     "firstNight": 0,
     "otherNight": 125,
-    "edition": "syyl"
+    "edition": "syyl",
+    "reminderExpirations": {
+      "死于处决": "nextDawn"
+    }
   },
   {
     "id": "tixingguan",
@@ -3030,7 +3157,10 @@
     "ability": "每个夜晚*，你要选择除你以外的两个善良角色：如果他们都存活，他们当晚不会死亡。",
     "firstNight": 0,
     "otherNight": 27,
-    "edition": "syyl"
+    "edition": "syyl",
+    "reminderExpirations": {
+      "保护": "nextDawn"
+    }
   },
   {
     "id": "yanshi",
@@ -3042,7 +3172,8 @@
     "ability": "如果你在夜晚死亡，你与一名存活爪牙玩家交换角色。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "syyl"
+    "edition": "syyl",
+    "onDeathAlert": "偃师若在夜晚死亡，需与一名存活爪牙交换角色。"
   },
   {
     "id": "yishi",
@@ -3115,7 +3246,10 @@
     "ability": "每个夜晚*，你会得知今天是否有非镇民且非旅行者的玩家死亡。",
     "firstNight": 0,
     "otherNight": 114,
-    "edition": "syyl"
+    "edition": "syyl",
+    "reminderExpirations": {
+      "客死他乡": "nextDawn"
+    }
   },
   {
     "id": "jiubao",
@@ -3144,7 +3278,12 @@
     "ability": "如果你提名了恶魔且他死于这次处决，你会变成邪恶的恶魔。当剩余存活玩家小于等于四人时（旅行者除外），你失去能力。",
     "firstNight": 0,
     "otherNight": 42,
-    "edition": "syyl"
+    "edition": "syyl",
+    "aliveThresholdAlert": {
+      "maxAlive": 4,
+      "nonTravelerOnly": true,
+      "message": "存活非旅行者玩家已不足 5 人，入殓师已失去能力。"
+    }
   },
   {
     "id": "shutong",
@@ -3177,7 +3316,10 @@
     "ability": "每个夜晚，你要选择左或右：你得知该方向上的下一名存活善良玩家的角色，他中毒且其他善良玩家以为他是邪恶的蛊雕，直到下个黄昏。",
     "firstNight": 36,
     "otherNight": 20,
-    "edition": "syyl"
+    "edition": "syyl",
+    "reminderExpirations": {
+      "中毒": "nextNight"
+    }
   },
   {
     "id": "huapi",
@@ -3210,7 +3352,10 @@
     "ability": "每个夜晚*，你要选择一名玩家：如果他存活，那么他要选择让自己失去能力，或死亡并保留能力直到下个黄昏。",
     "firstNight": 0,
     "otherNight": 80,
-    "edition": "syyl"
+    "edition": "syyl",
+    "reminderExpirations": {
+      "保留能力": "nextNight"
+    }
   },
   {
     "id": "niangjiushi",
@@ -3274,7 +3419,10 @@
     "ability": "每个夜晚*，你要选择一名玩家：他死亡。你可能会拥有上一个死于处决的爪牙的能力。",
     "firstNight": 0,
     "otherNight": 75,
-    "edition": "syyl"
+    "edition": "syyl",
+    "reminderExpirations": {
+      "死于处决": "nextDawn"
+    }
   },
   {
     "id": "jianning",
@@ -3323,6 +3471,9 @@
     "ability": "曾在白天粗暴地打断过你的发言的玩家之一会在当晚醉酒，即使你已死亡。",
     "firstNight": 0,
     "otherNight": 0,
-    "edition": "syyl"
+    "edition": "syyl",
+    "reminderExpirations": {
+      "醉酒": "nextDawn"
+    }
   }
 ]

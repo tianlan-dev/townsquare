@@ -210,6 +210,7 @@ export default new Vuex.Store({
       isMuted: false,
       isImageOptIn: false,
       isForwardEvilInfo: false,
+      isAutoRemindersEnabled: true,
       zoom: -2,
     },
     modals: {
@@ -219,6 +220,7 @@ export default new Vuex.Store({
       nightOrder: false,
       reference: false,
       reminder: false,
+      autoReminder: false,
       storytellerMessage: false,
       role: false,
       roles: false,
@@ -249,6 +251,11 @@ export default new Vuex.Store({
     firstNight: [],
     otherNight: [],
     notifications: [],
+    autoReminderAlert: {
+      title: "",
+      subtitle: "",
+      items: [],
+    },
     mobileRoleInfo: {
       role: null,
       placement: "bottom",
@@ -360,6 +367,7 @@ export default new Vuex.Store({
       commit("session/setIsReview", false);
       commit("session/setBootlegger", "");
       commit("session/stopTimer");
+      commit("clearAutoReminderAlert");
       commit("setPhaseIndex", 0);
 
       if (state.session.nomination) {
@@ -551,6 +559,39 @@ export default new Vuex.Store({
     setImageOptIn: set("isImageOptIn"),
     toggleImageOptIn: toggle("isImageOptIn"),
     toggleForwardEvilInfo: toggle("isForwardEvilInfo"),
+    toggleAutoReminders: toggle("isAutoRemindersEnabled"),
+    openAutoReminderAlert(state, payload = {}) {
+      const items = Array.isArray(payload.items) ? payload.items : [];
+      if (!items.length) return;
+      state.autoReminderAlert = {
+        title: String(payload.title || "说书人自动提醒"),
+        subtitle: String(payload.subtitle || ""),
+        items,
+      };
+      for (let modal in state.modals) {
+        state.modals[modal] = modal === "autoReminder";
+      }
+    },
+    dismissAutoReminderItem(state, itemId) {
+      const remaining = (state.autoReminderAlert.items || []).filter(
+        (item) => item && item.id !== itemId,
+      );
+      state.autoReminderAlert = {
+        ...state.autoReminderAlert,
+        items: remaining,
+      };
+      if (!remaining.length) {
+        state.modals.autoReminder = false;
+      }
+    },
+    clearAutoReminderAlert(state) {
+      state.autoReminderAlert = {
+        title: "",
+        subtitle: "",
+        items: [],
+      };
+      state.modals.autoReminder = false;
+    },
     addNotification(state, notification) {
       state.notifications.push(notification);
       if (state.notifications.length > 2) {
@@ -631,6 +672,18 @@ export default new Vuex.Store({
             }
             if (role.affectsEvilInfo && !existing.affectsEvilInfo) {
               extraFlags.affectsEvilInfo = true;
+            }
+            if (role.reminderExpirations && !existing.reminderExpirations) {
+              extraFlags.reminderExpirations = role.reminderExpirations;
+            }
+            if (role.onDeathAlert && !existing.onDeathAlert) {
+              extraFlags.onDeathAlert = role.onDeathAlert;
+            }
+            if (role.aliveThresholdAlert && !existing.aliveThresholdAlert) {
+              extraFlags.aliveThresholdAlert = role.aliveThresholdAlert;
+            }
+            if (role.noExecutionAlert && !existing.noExecutionAlert) {
+              extraFlags.noExecutionAlert = role.noExecutionAlert;
             }
             return Object.keys(extraFlags).length
               ? { ...existing, ...extraFlags }

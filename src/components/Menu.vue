@@ -346,6 +346,22 @@
                   />
                 </em>
               </li>
+              <li
+                v-if="!session.isSpectator"
+                @click="toggleAutoReminders"
+              >
+                说书人自动提醒
+                <em>
+                  <font-awesome-icon
+                    :icon="[
+                      'fas',
+                      grimoire.isAutoRemindersEnabled
+                        ? 'check-square'
+                        : 'square',
+                    ]"
+                  />
+                </em>
+              </li>
               <li @click="clearCache">清除缓存</li>
               <li v-if="!session.isSpectator" @click="toggleModal('gameState')">
                 游戏状态JSON
@@ -625,6 +641,7 @@
 
 <script>
 import { mapGetters, mapMutations, mapState } from "vuex";
+import { evaluatePhaseAdvanceAlerts } from "../store/storyteller-reminders";
 
 const DEFAULT_GAME_ZOOM = -2;
 
@@ -1803,9 +1820,19 @@ export default {
     nextPhase() {
       if (this.isStoryPreparation) return;
       if (this.session.isReview) return;
+      const prevMarkedPlayer = this.session.markedPlayer;
       this.$store.commit("nextPhase");
       if (this.grimoire.isNight) {
         this.$store.commit("session/setMarkedPlayer", -1);
+      }
+      const alert = evaluatePhaseAdvanceAlerts({
+        state: this.$store.state,
+        getters: this.$store.getters,
+        nextPhaseIndex: this.grimoire.phaseIndex,
+        prevMarkedPlayer,
+      });
+      if (alert) {
+        this.$store.commit("openAutoReminderAlert", alert);
       }
     },
     async toggleIsReview() {
@@ -2103,6 +2130,7 @@ export default {
       "toggleImageOptIn",
       "toggleForwardEvilInfo",
       "toggleMuted",
+      "toggleAutoReminders",
       "toggleStatic",
       "setZoom",
       "toggleModal",

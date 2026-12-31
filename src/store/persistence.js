@@ -86,6 +86,9 @@ module.exports = (store) => {
   if (localStorage.getItem("static")) {
     store.commit("toggleStatic", true);
   }
+  if (localStorage.getItem("autoRemindersDisabled")) {
+    store.commit("toggleAutoReminders", false);
+  }
   if (localStorage.getItem("imageOptIn")) {
     store.commit("toggleImageOptIn", true);
   }
@@ -404,6 +407,13 @@ module.exports = (store) => {
           localStorage.setItem("static", 1);
         } else {
           localStorage.removeItem("static");
+        }
+        break;
+      case "toggleAutoReminders":
+        if (!state.grimoire.isAutoRemindersEnabled) {
+          localStorage.setItem("autoRemindersDisabled", 1);
+        } else {
+          localStorage.removeItem("autoRemindersDisabled");
         }
         break;
       case "setImageOptIn":

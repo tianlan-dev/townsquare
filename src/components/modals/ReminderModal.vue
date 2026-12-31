@@ -5,6 +5,21 @@
     @close="toggleModal('reminder')"
   >
     <h3>选择一个提醒标记</h3>
+    <div v-if="!session.isSpectator" class="expiry-selector">
+      <span class="expiry-label">到期提醒：</span>
+      <div class="expiry-pills">
+        <button
+          v-for="opt in expiryOptions"
+          :key="opt.value"
+          type="button"
+          class="expiry-pill"
+          :class="{ selected: selectedExpiryRule === opt.value }"
+          @click="selectedExpiryRule = opt.value"
+        >
+          {{ opt.label }}
+        </button>
+      </div>
+    </div>
     <div class="reminder-sections">
       <section class="reminder-section permanent-section">
         <h4 class="section-title">常驻标记</h4>
@@ -66,6 +81,10 @@
 <script>
 import Modal from "./Modal";
 import { mapMutations, mapState } from "vuex";
+import {
+  EXPIRY_OPTIONS,
+  buildReminderExpiryMeta,
+} from "../../store/storyteller-reminders";
 
 const TEAM_ORDER = [
   "townsfolk",
@@ -131,6 +150,19 @@ const mapReminder =
 export default {
   components: { Modal },
   props: ["playerIndex"],
+  data() {
+    return {
+      selectedExpiryRule: "auto",
+      expiryOptions: EXPIRY_OPTIONS,
+    };
+  },
+  watch: {
+    "modals.reminder"(isOpen) {
+      if (isOpen) {
+        this.selectedExpiryRule = "auto";
+      }
+    },
+  },
   computed: {
     canSendStorytellerMessage() {
       return (
@@ -293,11 +325,35 @@ export default {
 
         const name = input[0];
         if (!name) return;
-        value = [...player.reminders, { role: "custom", name }];
+        const expiryMeta = !this.session.isSpectator
+          ? buildReminderExpiryMeta({
+              reminderName: name,
+              reminderRoleId: "custom",
+              currentPhaseIndex: this.grimoire.phaseIndex,
+              overrideRule: this.selectedExpiryRule,
+            })
+          : {};
+        value = [...player.reminders, { role: "custom", name, ...expiryMeta }];
       } else {
+        const roleObject =
+          this.$store.state.roles.get(reminder.role) ||
+          this.$store.state.otherTravelers.get(reminder.role) ||
+          this.$store.state.fabled.get(reminder.role) ||
+          this.$store.getters.rolesJSONbyId.get(reminder.role) ||
+          null;
+        const expiryMeta = !this.session.isSpectator
+          ? buildReminderExpiryMeta({
+              roleObject,
+              reminderName: reminder.name,
+              reminderRoleId: reminder.role,
+              currentPhaseIndex: this.grimoire.phaseIndex,
+              overrideRule: this.selectedExpiryRule,
+            })
+          : {};
         const storedReminder = {
           role: reminder.role,
           name: reminder.name,
+          ...expiryMeta,
         };
         if (reminder.image !== undefined) storedReminder.image = reminder.image;
         if (reminder.imageAlt !== undefined)
@@ -310,9 +366,16 @@ export default {
         property: "reminders",
         value,
       });
-      const stReminders = value.filter(
-        (item) => item.role !== "custom" && item.role !== "storytellerMessage",
-      );
+      const stReminders = value
+        .filter(
+          (item) => item.role !== "custom" && item.role !== "storytellerMessage",
+        )
+        .map(({ role, name, image, imageAlt }) => ({
+          role,
+          name,
+          ...(image !== undefined ? { image } : {}),
+          ...(imageAlt !== undefined ? { imageAlt } : {}),
+        }));
       if (
         !this.session.isSpectator &&
         reminder.role !== "custom" &&
@@ -332,6 +395,52 @@ export default {
 
 <style scoped lang="scss">
 @import "../../vars.scss";
+
+.expiry-selector {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: left;
+}
+
+.expiry-label {
+  font-size: 0.78em;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+}
+
+.expiry-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.expiry-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.76em;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  &.selected {
+    border-color: rgba(255, 209, 102, 0.9);
+    background: rgba(255, 180, 40, 0.28);
+    color: #fff3d1;
+    font-weight: bold;
+  }
+}
 
 .reminder-sections {
   display: flex;
